@@ -47,7 +47,7 @@ public final class MainActivity extends Activity {
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        // Main views are intentionally screenshot-friendly; credentials are protected separately.
         restoreDemo();
         if(SecureStore.exists(this))try{session=SecureStore.load(this);}catch(Exception e){connectionStatus=getString(R.string.storage_error);}
         live=session!=null&&getPreferences(MODE_PRIVATE).getBoolean("live_mode",false);
@@ -343,7 +343,9 @@ public final class MainActivity extends Activity {
         TextView feedback=text("",14,WARN,false);l.addView(feedback);
         AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(R.string.connection).setView(wrap(l)).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.check_connection,null);
         if(SecureStore.exists(this))builder.setNeutralButton(R.string.forget,(d,w)->forgetDialog());
-        AlertDialog dialog=builder.create();dialog.show();dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        AlertDialog dialog=builder.create();
+        // Protect the credential dialog before its first visible frame.
+        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             if(busy)return;
             final HaCredentials newCreds;

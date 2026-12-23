@@ -2,7 +2,7 @@
 
 Unofficial open-source Android client for Home Assistant doors and locks. No ads, tracking, or developer-operated cloud services.
 
-## 0.1.0-alpha.3 — first live-control preview
+## 0.1.0-alpha.4 — live-control preview
 
 Connect to your Home Assistant HTTPS base address using a long-lived access token. Add doors from the searchable entity picker, optionally link a contact, lock and availability sensor, and configure confirmation and device authentication per door.
 
@@ -12,7 +12,7 @@ Connect to your Home Assistant HTTPS base address using a long-lived access toke
 * Script: run a dedicated door script
 * Cover: open, close where supported
 
-Status is fetched on entering the live view or manually refreshing; no polling. The demo remains isolated and never sends real commands.
+Status is fetched on entering the live view or manually refreshing; no polling. The demo remains isolated and never sends real commands. Screenshots are allowed in the main views; the connection dialog containing credentials remains protected.
 
 **Alpha software:** actual physical doors can be operated. Confirm the selected entity before enabling control. This build has not yet been exercised on an actual Android phone with a real installation. A successful command confirms that HA accepted the request, not the physical door position. No automatic retries; after an ambiguous failure check the real door before trying again.
 

@@ -31,7 +31,7 @@
     <string name="locked">Locked</string>
     <string name="available">Available</string>
     <string name="empty">Add your first demo door.</string>
-    <string name="version">0.1.0-alpha.3 · Technical preview</string>
+    <string name="version">0.1.0-alpha.4 · Technical preview</string>
     <string name="connect">Connect Home Assistant</string>
     <string name="connection">Home Assistant connection</string>
     <string name="demo_mode">Demo mode</string>

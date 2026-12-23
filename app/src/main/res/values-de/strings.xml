@@ -31,7 +31,7 @@
     <string name="locked">Verriegelt</string>
     <string name="available">Erreichbar</string>
     <string name="empty">Füge deine erste Demo-Tür hinzu.</string>
-    <string name="version">0.1.0-alpha.3 · Technische Vorschau</string>
+    <string name="version">0.1.0-alpha.4 · Technische Vorschau</string>
     <string name="connect">Home Assistant verbinden</string>
     <string name="connection">Home-Assistant-Verbindung</string>
     <string name="demo_mode">Demomodus</string>
