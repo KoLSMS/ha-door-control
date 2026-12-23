@@ -34,6 +34,10 @@ final class DoorProfile {
     }
     static DoorProfile live(String id,String name,Type type,boolean confirmation,String entity,String contact,String lock,String availability){
         if(!HaEntity.validId(entity,type.domain()))throw new IllegalArgumentException("Invalid action entity");
-        return new DoorProfile(id==null?UUID.randomUUID().toString():id,name,type,confirmation,false,entity,contact,lock,availability);
+        return live(id,name,type,confirmation,false,entity,contact,lock,availability);
+    }
+    static DoorProfile live(String id,String name,Type type,boolean confirmation,boolean biometric,String entity,String contact,String lock,String availability){
+        if(!HaEntity.validId(entity,type.domain()))throw new IllegalArgumentException("Invalid action entity");
+        return new DoorProfile(id==null?UUID.randomUUID().toString():id,name,type,confirmation,biometric,entity,contact,lock,availability);
     }
 }

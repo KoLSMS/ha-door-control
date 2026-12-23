@@ -1,0 +1,94 @@
+name: Publish alpha 3 live-control preview
+on:
+  push:
+    branches: [main, develop]
+    paths: ['.github/workflows/release-alpha3.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-alpha3
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'KoLSMS/ha-door-control' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+          log-accepted-android-sdk-licenses: false
+      - name: Install Android SDK packages
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Test and compile release source
+        run: |
+          set -euo pipefail
+          bash scripts/test-model.sh
+          gradle --no-daemon :app:assembleRelease
+          test -f app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Checkout the separately signed public release asset
+        uses: actions/checkout@v4
+        with:
+          ref: '58a5b34908b2dcc2e52944d2cff3647cbe893b85'
+          path: signed-preview
+          persist-credentials: false
+      - name: Verify the exact non-debuggable release APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp signed-preview/HA-Door-Control-0.1.0-alpha.3.apk dist/
+          apk=dist/HA-Door-Control-0.1.0-alpha.3.apk
+          echo 'b7011b266283ce07c0f7e594c499b088efafcfc45a2f7ac1900fa5570083cdcb  '"$apk" | sha256sum -c
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee /tmp/release-cert.txt
+          grep -F '9bde948d33d0bffd70218555bd65fde414c47718346bedbf0a0682a972d25706' /tmp/release-cert.txt
+          "$tools/aapt2" dump badging "$apk" | grep -F "versionName='0.1.0-alpha.3'"
+          if "$tools/aapt2" dump badging "$apk" | grep -F 'application-debuggable'; then echo 'Debuggable APK rejected'; exit 1; fi
+          "$tools/aapt2" dump permissions "$apk" | grep -F 'android.permission.USE_BIOMETRIC'
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          cp RELEASE_NOTES_ALPHA3.md dist/RELEASE_NOTES.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpha3-preview
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: alpha3-preview
+          path: dist/
+      - name: Publish explicitly requested alpha pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v0.1.0-alpha.3
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; leaving assets unchanged.'
+            exit 0
+          fi
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          gh release create "$tag" dist/HA-Door-Control-0.1.0-alpha.3.apk dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title 'HA Door Control 0.1.0-alpha.3' --notes-file dist/RELEASE_NOTES.md
+
+

@@ -22,6 +22,16 @@ public final class DoorListTest {
             try{new HaCredentials(url,fake);throw new AssertionError();}catch(IllegalArgumentException expected){}
         }
         try{new HaCredentials("https://example.invalid",fake+"\r\n");throw new AssertionError();}catch(IllegalArgumentException expected){}
+        check(DoorAction.OPEN_LOCK.path(live).equals("/api/services/lock/open"));
+        check(DoorAction.UNLOCK.path(live).equals("/api/services/lock/unlock"));
+        check(!DoorAction.OPEN_LOCK.supports("locked",0));
+        check(DoorAction.OPEN_LOCK.supports("locked",1));
+        check(!DoorAction.OPEN_LOCK.supports("jammed",1));
+        check(DoorAction.PRESS.supports("unknown",0));
+        check(!DoorAction.PRESS.supports("unavailable",0));
+        check(!DoorAction.CLOSE_COVER.supports("open",1));
+        try{DoorAction.PRESS.path(live);throw new AssertionError();}catch(IllegalArgumentException expected){}
+        try{DoorAction.PRESS.path(a);throw new AssertionError();}catch(IllegalArgumentException expected){}
         System.out.println("DoorList and security model tests passed");
     }
 }

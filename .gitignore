@@ -13,3 +13,6 @@ local.properties
 .env*
 signing.properties
 keystore.properties
+*Signierung*
+*signing-password*
+release-assets/

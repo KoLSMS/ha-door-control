@@ -35,7 +35,7 @@ final class SecureStore {
         JSONArray profiles=new JSONArray();
         for(DoorProfile p:session.doors.all()){
             profiles.put(new JSONObject().put("id",p.id).put("name",p.name).put("type",p.type.name())
-                .put("confirm",p.confirmation).put("entity",p.entity).put("contact",p.contactEntity)
+                .put("confirm",p.confirmation).put("biometric",p.biometric).put("entity",p.entity).put("contact",p.contactEntity)
                 .put("lock",p.lockEntity).put("availability",p.availabilityEntity));
         }
         JSONObject obj=new JSONObject().put("origin",session.credentials.origin).put("token",session.credentials.token).put("profiles",profiles);
@@ -51,7 +51,7 @@ final class SecureStore {
         DoorList list=new DoorList();JSONArray profiles=obj.getJSONArray("profiles");
         for(int i=0;i<profiles.length();i++){
             JSONObject o=profiles.getJSONObject(i);
-            list.add(DoorProfile.live(o.getString("id"),o.getString("name"),DoorProfile.Type.valueOf(o.getString("type")),o.getBoolean("confirm"),o.getString("entity"),o.getString("contact"),o.getString("lock"),o.getString("availability")));
+            list.add(DoorProfile.live(o.getString("id"),o.getString("name"),DoorProfile.Type.valueOf(o.getString("type")),o.getBoolean("confirm"),o.optBoolean("biometric",false),o.getString("entity"),o.getString("contact"),o.getString("lock"),o.getString("availability")));
         }
         return new Session(new HaCredentials(obj.getString("origin"),obj.getString("token")),list);
     }

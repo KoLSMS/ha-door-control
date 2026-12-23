@@ -1,8 +1,12 @@
 package info.kolsms.hadoorcontrol;
 final class HaEntity {
     final String id, name, state;
+    final int features;
     HaEntity(String id,String name,String state){
-        this.id=id;this.name=name==null||name.isEmpty()?id:name;this.state=state;
+        this(id,name,state,0);
+    }
+    HaEntity(String id,String name,String state,int features){
+        this.id=id;this.name=name==null||name.isEmpty()?id:name;this.state=state;this.features=features;
     }
     static boolean validId(String id,String domain) {
         return id!=null && id.matches("[a-z0-9_]+\\.[a-z0-9_]+") && id.startsWith(domain+".");
