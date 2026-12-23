@@ -4,26 +4,27 @@ public final class DoorListTest {
     private static void check(boolean c){if(!c)throw new AssertionError();}
     public static void main(String[] args) {
         DoorList list=new DoorList();
-        DoorProfile a=DoorProfile.create("A",DoorProfile.Type.BUTTON,true,false);
-        DoorProfile b=DoorProfile.create("B",DoorProfile.Type.LOCK,true,false);
+        DoorProfile a=DoorProfile.live(null,"A",DoorProfile.Type.BUTTON,true,false,"button.test","","","");
+        DoorProfile b=DoorProfile.live(null,"B",DoorProfile.Type.LOCK,true,false,"lock.test","","","");
         list.add(a);list.add(b);check(list.all().size()==2);
         list.move(b.id,-1);check(list.all().get(0).id.equals(b.id));
         list.move(b.id,-1);check(list.all().get(0).id.equals(b.id));
-        list.update(a.edit("Updated",DoorProfile.Type.SCRIPT,false,false));check(list.all().get(1).name.equals("Updated"));
+        list.update(DoorProfile.live(a.id,"Updated",DoorProfile.Type.SCRIPT,false,false,"script.test","","",""));check(list.all().get(1).name.equals("Updated"));
         list.remove(a.id);check(list.all().size()==1);
         try{list.add(b);throw new AssertionError();}catch(IllegalArgumentException expected){}
-        try{DoorProfile.create(" ",DoorProfile.Type.BUTTON,true,false);throw new AssertionError();}catch(IllegalArgumentException expected){}
-        DoorProfile live=DoorProfile.live(null,"Test",DoorProfile.Type.LOCK,true,"lock.demo","binary_sensor.demo","lock.demo","binary_sensor.online");
-        check(live.entity.equals("lock.demo"));
-        try{DoorProfile.live(null,"Test",DoorProfile.Type.LOCK,true,"button.demo","","","");throw new AssertionError();}catch(IllegalArgumentException expected){}
-        DoorList demo=new DoorList();demo.add(a);
-        DoorList configured=new DoorList();configured.add(live);
-        check(AccessMode.resolve(false,false)==AccessMode.UNCONFIGURED);
-        check(AccessMode.resolve(false,false).profiles(null,demo).all().isEmpty());
-        check(AccessMode.resolve(false,true).profiles(configured,demo).all().get(0)==live);
-        check(AccessMode.resolve(true,false).profiles(null,demo).all().get(0)==a);
-        check(AccessMode.resolve(true,true).profiles(configured,demo).all().get(0)==a);
-        check(AccessMode.resolve(false,true).profiles(configured,demo).all().size()==1);
+        try{DoorProfile.live(null," ",DoorProfile.Type.BUTTON,true,false,"button.test","","","");throw new AssertionError();}catch(IllegalArgumentException expected){}
+        DoorProfile live=DoorProfile.live(null,"Test",DoorProfile.Type.LOCK,true,"lock.test","binary_sensor.test","lock.test","binary_sensor.online");
+        check(live.entity.equals("lock.test"));
+        try{DoorProfile.live(null,"Test",DoorProfile.Type.LOCK,true,"button.test","","","");throw new AssertionError();}catch(IllegalArgumentException expected){}
+        try{DoorProfile.live(null,"Test",DoorProfile.Type.BUTTON,true,false,"","","","");throw new AssertionError();}catch(IllegalArgumentException expected){}
+        PullRefresh pull=new PullRefresh(12,64);
+        pull.start(0,0,true);check(!pull.move(0,8,true));check(pull.move(0,40,true));check(pull.fraction()>0&&pull.fraction()<1);check(!pull.release(40));
+        pull.start(0,0,true);check(pull.move(0,70,true));check(pull.fraction()==1);check(pull.release(70));check(!pull.active());
+        pull.start(0,0,true);check(pull.move(0,90,true));check(pull.move(0,10,true));check(!pull.release(10));
+        pull.start(0,0,false);check(!pull.move(0,100,true));check(!pull.release(100));
+        pull.start(0,0,true);check(!pull.move(30,5,true));check(!pull.move(0,100,true));check(!pull.release(100));
+        pull.start(0,0,true);check(!pull.move(0,30,false));check(!pull.release(100));
+        pull.start(0,0,true);check(pull.move(0,100,true));pull.cancel();check(!pull.release(100));
         check(HaCredentials.securityPage(" https://example.invalid:8123/ ").equals("https://example.invalid:8123/profile/security"));
         check(HaCredentials.securityPage("https://[::1]:8123").equals("https://[::1]:8123/profile/security"));
         for(String url:new String[]{"","http://example.invalid","https://user@example.invalid","https://example.invalid/path","https://example.invalid?token=secret","https://example.invalid#secret","javascript:alert(1)","https://example.invalid:0","https://example.invalid:65536"}){
@@ -44,7 +45,7 @@ public final class DoorListTest {
         check(!DoorAction.PRESS.supports("unavailable",0));
         check(!DoorAction.CLOSE_COVER.supports("open",1));
         try{DoorAction.PRESS.path(live);throw new AssertionError();}catch(IllegalArgumentException expected){}
-        try{DoorAction.PRESS.path(a);throw new AssertionError();}catch(IllegalArgumentException expected){}
+        check(DoorAction.PRESS.path(a).equals("/api/services/button/press"));
         System.out.println("DoorList and security model tests passed");
     }
 }

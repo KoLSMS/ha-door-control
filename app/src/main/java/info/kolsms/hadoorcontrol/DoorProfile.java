@@ -2,7 +2,7 @@ package info.kolsms.hadoorcontrol;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Demo profiles have no entity IDs; live profiles have validated domain bindings. */
+/** Access profiles require validated domain bindings. */
 final class DoorProfile {
     enum Type { BUTTON, LOCK, SWITCH, SCRIPT, COVER;
         String domain(){return name().toLowerCase(java.util.Locale.ROOT);}
@@ -10,10 +10,7 @@ final class DoorProfile {
     final String id,name,entity,contactEntity,lockEntity,availabilityEntity;
     final Type type;
     final boolean confirmation,biometric;
-    DoorProfile(String id,String name,Type type,boolean confirmation,boolean biometric){
-        this(id,name,type,confirmation,biometric,"","","","");
-    }
-    DoorProfile(String id,String name,Type type,boolean confirmation,boolean biometric,
+    private DoorProfile(String id,String name,Type type,boolean confirmation,boolean biometric,
                 String entity,String contact,String lock,String availability) {
         this.id=Objects.requireNonNull(id);this.name=Objects.requireNonNull(name).trim();
         if(this.name.isEmpty()||this.name.length()>80)throw new IllegalArgumentException("Invalid name");
@@ -25,12 +22,6 @@ final class DoorProfile {
         if(s==null||s.isEmpty())return "";
         if(!HaEntity.validId(s,domain))throw new IllegalArgumentException("Invalid entity domain");
         return s;
-    }
-    static DoorProfile create(String name,Type type,boolean confirmation,boolean biometric){
-        return new DoorProfile(UUID.randomUUID().toString(),name,type,confirmation,biometric);
-    }
-    DoorProfile edit(String name,Type type,boolean confirmation,boolean biometric){
-        return new DoorProfile(id,name,type,confirmation,biometric);
     }
     static DoorProfile live(String id,String name,Type type,boolean confirmation,String entity,String contact,String lock,String availability){
         if(!HaEntity.validId(entity,type.domain()))throw new IllegalArgumentException("Invalid action entity");

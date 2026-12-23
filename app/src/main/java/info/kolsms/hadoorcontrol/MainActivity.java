@@ -20,24 +20,23 @@ import android.text.TextWatcher;
 import android.text.Editable;
 import android.text.InputType;
 import android.widget.*;
-import org.json.*;
 import java.util.*;
 import java.util.concurrent.*;
 import java.text.DateFormat;
 
-/** Demo and live mode use distinct stores. Only foreground, explicitly authorized actions can write. */
+/** Only foreground, explicitly authorized actions can write. */
 public final class MainActivity extends Activity {
     private static final int BG=0xff101d24,CARD=0xff1a2c34,FG=0xffeff8f5,MUTED=0xffaec2c5,GREEN=0xff70e3bd,WARN=0xffffd09b;
-    private DoorList demoDoors=new DoorList();
     private SecureStore.Session session;
-    private boolean live,busy,pulling,demoLoaded;
+    private boolean busy,refreshing;
+    private PullRefresh pull;
+    private FrameLayout refreshIndicator;
     private volatile boolean visible,resumed,commandPending;
     private CancellationSignal biometricCancel;
     private AlertDialog actionDialog,connectionForm;
     private static final AtomicBoolean COMMAND_RUNNING=new AtomicBoolean(false);
     private static final AtomicLong LAST_COMMAND=new AtomicLong(-10000L);
     private String actionStatus="";
-    private float downX,downY;
     private volatile int generation;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private List<HaEntity> entities=Collections.emptyList();
@@ -49,68 +48,50 @@ public final class MainActivity extends Activity {
         super.onCreate(b);
         // Main views are intentionally screenshot-friendly; credentials are protected separately.
         if(SecureStore.exists(this))try{session=SecureStore.load(this);}catch(Exception e){connectionStatus=getString(R.string.storage_error);}
-        // Old previews defaulted to demo; only the new explicit preference opts in.
-        live=!getPreferences(MODE_PRIVATE).getBoolean("demo_selected",false);
-        if(!live)restoreDemo();
+        // Retire only old simulation preferences; the encrypted real configuration is separate.
+        getPreferences(MODE_PRIVATE).edit().remove("demo_selected").remove("demo_profiles").remove("live_mode").apply();
+        pull=new PullRefresh(dp(12),dp(64));
         scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
-        content=column();scroll.addView(content);setContentView(scroll);
-        scroll.setOnApplyWindowInsetsListener((v,i)->{
+        content=column();scroll.addView(content);
+        FrameLayout root=new FrameLayout(this);root.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+        refreshIndicator=new FrameLayout(this);refreshIndicator.setBackground(shape(CARD,28));refreshIndicator.setElevation(dp(6));
+        ProgressBar spinner=new ProgressBar(this);spinner.setIndeterminate(true);
+        spinner.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(GREEN));
+        spinner.setContentDescription(getString(R.string.refreshing));refreshIndicator.addView(spinner,new FrameLayout.LayoutParams(dp(28),dp(28),Gravity.CENTER));
+        FrameLayout.LayoutParams indicatorParams=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        root.addView(refreshIndicator,indicatorParams);refreshIndicator.setVisibility(android.view.View.GONE);
+        setContentView(root);
+        root.setOnApplyWindowInsetsListener((v,i)->{
             android.graphics.Insets in=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-            content.setPadding(dp(20)+in.left,dp(22)+in.top,dp(20)+in.right,dp(22)+in.bottom);return i;
+            content.setPadding(dp(20)+in.left,dp(22)+in.top,dp(20)+in.right,dp(22)+in.bottom);
+            indicatorParams.topMargin=in.top+dp(8);refreshIndicator.setLayoutParams(indicatorParams);return i;
         });
         render();
     }
-    @Override protected void onStart(){super.onStart();visible=true;if(live&&connectionForm==null)refresh();}
+    @Override protected void onStart(){super.onStart();visible=true;if(connectionForm==null)refresh();}
     @Override protected void onResume(){super.onResume();resumed=true;if(content!=null)render();}
     @Override protected void onPause(){
-        resumed=false;
+        resumed=false;pull.cancel();if(!refreshing)hideRefreshIndicator();
         if(actionDialog!=null){actionDialog.dismiss();actionDialog=null;}
         if(commandPending){generation++;commandPending=false;busy=false;actionStatus=getString(R.string.action_uncertain);}
         super.onPause();
     }
     @Override protected void onStop(){
-        visible=false;generation++;busy=false;
+        visible=false;generation++;busy=false;refreshing=false;pull.cancel();hideRefreshIndicator();
         if(biometricCancel!=null){biometricCancel.cancel();biometricCancel=null;}
         entities=Collections.emptyList();connectionStatus="";super.onStop();
     }
     @Override protected void onDestroy(){worker.shutdown();super.onDestroy();}
-    private void restoreDemo(){
-        if(demoLoaded)return;
-        demoLoaded=true;
-        String saved=getPreferences(MODE_PRIVATE).getString("demo_profiles",null);
-        if(saved==null){
-            demoDoors.add(DoorProfile.create(getString(R.string.front_door),DoorProfile.Type.BUTTON,true,false));
-            demoDoors.add(DoorProfile.create(getString(R.string.apartment_door),DoorProfile.Type.LOCK,true,false));
-            demoDoors.add(DoorProfile.create(getString(R.string.garage),DoorProfile.Type.COVER,true,false));return;
-        }
-        try{
-            DoorList loaded=new DoorList();JSONArray a=new JSONArray(saved);
-            for(int i=0;i<a.length();i++){JSONObject o=a.getJSONObject(i);
-                loaded.add(new DoorProfile(o.getString("id"),o.getString("name"),DoorProfile.Type.valueOf(o.getString("type")),o.getBoolean("confirm"),o.getBoolean("biometric")));
-            }demoDoors=loaded;
-        }catch(JSONException|IllegalArgumentException ex){demoDoors=new DoorList();}
-    }
-    private void persistDemo(){
-        JSONArray a=new JSONArray();
-        try{for(DoorProfile p:demoDoors.all())a.put(new JSONObject().put("id",p.id).put("name",p.name).put("type",p.type.name()).put("confirm",p.confirmation).put("biometric",p.biometric));
-            getPreferences(MODE_PRIVATE).edit().putString("demo_profiles",a.toString()).apply();
-        }catch(JSONException e){throw new IllegalStateException(e);}
-    }
     private DoorList copy(DoorList d){DoorList c=new DoorList();for(DoorProfile p:d.all())c.add(p);return c;}
-    private AccessMode accessMode(){return AccessMode.resolve(!live,session!=null);}
-    private DoorList current(){return accessMode().profiles(session==null?null:session.doors,demoDoors);}
+    private DoorList current(){return session==null?new DoorList():session.doors;}
     private boolean commitDoors(DoorList updated){
-        if(!live){demoDoors=updated;persistDemo();return true;}
         if(session==null)return false;
         try{SecureStore.Session next=new SecureStore.Session(session.credentials,updated);SecureStore.save(this,next);session=next;return true;}
         catch(Exception e){toast(R.string.storage_error);return false;}
     }
-    private void setMode(boolean mode){
-        if(busy)return;actionStatus="";
-        if(!mode)restoreDemo();
-        generation++;busy=false;entities=Collections.emptyList();connectionStatus="";
-        live=mode;getPreferences(MODE_PRIVATE).edit().putBoolean("demo_selected",!mode).apply();render();
-        if(live)refresh();
+    private void resetConnectionView(){
+        generation++;busy=false;refreshing=false;pull.cancel();hideRefreshIndicator();
+        actionStatus="";entities=Collections.emptyList();connectionStatus="";render();
     }
     private GradientDrawable shape(int color,int radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));return g;}
     private TextView text(String value,int sp,int color,boolean bold){
@@ -129,32 +110,23 @@ public final class MainActivity extends Activity {
     private void render(){
         content.removeAllViews();
         content.addView(text(getString(R.string.app_name),30,FG,true));gap(content,8);
-        if(accessMode()==AccessMode.UNCONFIGURED){renderUnconfigured();return;}
-        content.addView(text(getString(live?R.string.live_mode:R.string.demo),14,live?WARN:GREEN,true));
-        if(live){
-            gap(content,8);content.addView(text(connectionStatus.isEmpty()?getString(R.string.not_connected):connectionStatus,14,MUTED,false));
-            gap(content,8);Button refresh=btn(getString(R.string.refresh),false);refresh.setEnabled(!busy);refresh.setOnClickListener(v->refresh());content.addView(refresh);
-        } else if(!connectionStatus.isEmpty()){gap(content,6);content.addView(text(connectionStatus,13,WARN,false));}
+        if(session==null){renderUnconfigured();return;}
+        content.addView(text(connectionStatus.isEmpty()?getString(R.string.not_connected):connectionStatus,14,MUTED,false));
         gap(content,8);
-        LinearLayout modes=new LinearLayout(this);
-        Button mode=btn(getString(live?R.string.demo_mode:R.string.live),false);mode.setEnabled(!busy);mode.setOnClickListener(v->setMode(!live));modes.addView(mode,new LinearLayout.LayoutParams(0,-2,1));
-        Button setup=btn(getString(R.string.connection),false);setup.setEnabled(!busy);setup.setOnClickListener(v->connectionDialog());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(8);modes.addView(setup,lp);content.addView(modes);
-        if(live&&!actionStatus.isEmpty()){gap(content,10);content.addView(text(actionStatus,14,WARN,true));}
+        LinearLayout toolsRow=new LinearLayout(this);
+        Button refresh=btn(getString(R.string.refresh),false);refresh.setEnabled(!busy);refresh.setOnClickListener(v->refresh());toolsRow.addView(refresh,new LinearLayout.LayoutParams(0,-2,1));
+        Button setup=btn(getString(R.string.connection),false);setup.setEnabled(!busy);setup.setOnClickListener(v->connectionDialog());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(8);toolsRow.addView(setup,lp);content.addView(toolsRow);
+        if(!actionStatus.isEmpty()){gap(content,10);content.addView(text(actionStatus,14,WARN,true));}
         gap(content,22);content.addView(text(getString(R.string.my_doors),22,FG,true));gap(content,12);
         List<DoorProfile> list=current().all();
-        if(list.isEmpty()){content.addView(emptyCard(live?R.string.empty_live:R.string.empty));gap(content,12);}
+        if(list.isEmpty()){content.addView(emptyCard(R.string.empty_live));gap(content,12);}
         for(int i=0;i<list.size();i++){
             DoorProfile p=list.get(i);LinearLayout card=column();card.setPadding(dp(16),dp(16),dp(16),dp(16));card.setBackground(shape(CARD,20));
             LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);
             ImageView image=new ImageView(this);image.setImageResource(p.type==DoorProfile.Type.LOCK?R.drawable.apartment:R.drawable.door);image.setBackground(shape(0xff14392f,14));head.addView(image,new LinearLayout.LayoutParams(dp(54),dp(54)));
             LinearLayout titles=column();LinearLayout.LayoutParams tl=new LinearLayout.LayoutParams(0,-2,1);tl.leftMargin=dp(12);
             titles.addView(text(p.name,21,FG,true));titles.addView(text(getString(label(p.type)),14,MUTED,false));head.addView(titles,tl);card.addView(head);gap(card,10);
-            if(live){renderStates(card,p);gap(card,12);renderActions(card,p);}
-            else{card.addView(text(getString(R.string.status_demo),12,MUTED,false));
-                String state=p.type==DoorProfile.Type.LOCK?getString(R.string.closed)+" · "+getString(R.string.locked):p.type==DoorProfile.Type.COVER?getString(R.string.closed):getString(R.string.available);
-                card.addView(text(state,15,GREEN,true));gap(card,12);
-                Button open=btn(getString(R.string.open),true);open.setOnClickListener(v->simulate(p));card.addView(open);
-            }
+            renderStates(card,p);gap(card,12);renderActions(card,p);
             gap(card,8);
             LinearLayout tools=new LinearLayout(this);
             Button edit=btn(getString(R.string.edit),false);edit.setEnabled(!busy);edit.setOnClickListener(v->editor(p));tools.addView(edit,new LinearLayout.LayoutParams(0,-2,1));
@@ -164,7 +136,7 @@ public final class MainActivity extends Activity {
             card.addView(tools);content.addView(card);gap(content,12);
         }
         Button add=btn("+ "+getString(R.string.add),true);add.setEnabled(!busy);add.setOnClickListener(v->editor(null));content.addView(add);
-        if(live&&!list.isEmpty()){gap(content,10);content.addView(text(getString(R.string.read_only),13,WARN,false));}
+        if(!list.isEmpty()){gap(content,10);content.addView(text(getString(R.string.read_only),13,WARN,false));}
         gap(content,18);content.addView(text(getString(R.string.version),12,MUTED,false));
     }
     private LinearLayout emptyCard(int description){
@@ -184,7 +156,6 @@ public final class MainActivity extends Activity {
         LinearLayout card=emptyCard(R.string.setup_hint);gap(card,18);
         Button connect=btn(getString(R.string.connect),true);connect.setEnabled(!busy);connect.setOnClickListener(v->connectionDialog());
         card.addView(connect,new LinearLayout.LayoutParams(-1,-2));content.addView(card);
-        gap(content,12);Button demo=btn(getString(R.string.demo_mode),false);demo.setEnabled(!busy);demo.setOnClickListener(v->setMode(false));content.addView(demo);
         gap(content,18);content.addView(text(getString(R.string.version),12,MUTED,false));
     }
     private void move(String id,int d){DoorList list=copy(current());list.move(id,d);if(commitDoors(list))render();}
@@ -249,7 +220,7 @@ public final class MainActivity extends Activity {
         return k==null||k.isDeviceLocked()||k.isKeyguardLocked();
     }
     private boolean canStart(){
-        if(!live||session==null||busy||!visible||!resumed||isFinishing()||isDestroyed())return false;
+        if(session==null||busy||!visible||!resumed||isFinishing()||isDestroyed())return false;
         if(deviceLocked()){toast(R.string.unlock_phone);return false;}
         if(COMMAND_RUNNING.get()||SystemClock.elapsedRealtime()-LAST_COMMAND.get()<2500){toast(R.string.command_blocked);return false;}
         return true;
@@ -329,28 +300,61 @@ public final class MainActivity extends Activity {
     private String failure(HaReadClient.Problem p){
         switch(p.failure){case AUTH:return getString(R.string.auth_error);case TLS:return getString(R.string.tls_error);case REDIRECT:return getString(R.string.redirect_error);case RESPONSE:return getString(R.string.response_error);case TOO_LARGE:return getString(R.string.large_error);default:return getString(R.string.connection_error);}
     }
+    private void showRefreshIndicator(float fraction){
+        refreshIndicator.setAlpha(Math.max(0.35f,fraction));
+        refreshIndicator.setTranslationY(dp(12)*fraction);
+        refreshIndicator.setVisibility(android.view.View.VISIBLE);
+    }
+    private void hideRefreshIndicator(){
+        if(refreshIndicator!=null)refreshIndicator.setVisibility(android.view.View.GONE);
+    }
     private void refresh(){
-        if(!live||session==null||busy||!visible)return;
-        final HaCredentials creds=session.credentials;int g=++generation;busy=true;entities=Collections.emptyList();connectionStatus=getString(R.string.checking);render();
+        if(session==null||busy||!visible||connectionForm!=null){if(!refreshing)hideRefreshIndicator();return;}
+        final HaCredentials creds=session.credentials;int g=++generation;
+        busy=true;refreshing=true;long started=SystemClock.elapsedRealtime();
+        // Keep the last snapshot visible, clearly marked as being refreshed; actions are disabled.
+        connectionStatus=getString(R.string.refreshing);showRefreshIndicator(1f);render();
         worker.execute(()->{
             if(g!=generation)return;
             List<HaEntity> result;String message;
             try{result=HaReadClient.snapshot(creds);message=getString(R.string.connected,DateFormat.getTimeInstance().format(new Date()));}
             catch(HaReadClient.Problem e){result=Collections.emptyList();message=failure(e);}
             final List<HaEntity> data=result;final String status=message;
-            runOnUiThread(()->{if(g!=generation||!visible||isFinishing()||isDestroyed())return;busy=false;entities=data;connectionStatus=status;render();});
+            runOnUiThread(()->{
+                if(g!=generation||!visible||isFinishing()||isDestroyed())return;
+                // Make quick responses perceptible without sending additional requests.
+                refreshIndicator.postDelayed(()->{
+                    if(g!=generation||!visible||isFinishing()||isDestroyed())return;
+                    busy=false;refreshing=false;entities=data;connectionStatus=status;hideRefreshIndicator();render();
+                },Math.max(0,400-(SystemClock.elapsedRealtime()-started)));
+            });
         });
     }
     @Override public boolean dispatchTouchEvent(MotionEvent e){
-        if(scroll!=null&&live){
+        if(scroll!=null){
             switch(e.getActionMasked()){
-                case MotionEvent.ACTION_DOWN:downY=e.getRawY();downX=e.getRawX();pulling=false;break;
+                case MotionEvent.ACTION_DOWN:
+                    pull.start(e.getRawX(),e.getRawY(),session!=null&&!busy&&connectionForm==null&&actionDialog==null&&scroll.getScrollY()==0);break;
                 case MotionEvent.ACTION_MOVE:
-                    if(!pulling&&scroll.getScrollY()==0&&e.getRawY()-downY>dp(64)&&Math.abs(e.getRawX()-downX)<dp(40)){
-                        MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();pulling=true;
-                    }if(pulling)return true;break;
-                case MotionEvent.ACTION_UP:if(pulling){pulling=false;refresh();return true;}break;
-                case MotionEvent.ACTION_CANCEL:pulling=false;break;
+                    boolean wasPulling=pull.active();
+                    if(pull.move(e.getRawX(),e.getRawY(),scroll.getScrollY()==0&&!busy)){
+                        if(!wasPulling){
+                            MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();
+                        }
+                        showRefreshIndicator(pull.fraction());return true;
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                    if(pull.active()){
+                        boolean trigger=pull.release(e.getRawY());
+                        if(trigger)refresh();else hideRefreshIndicator();
+                        return true;
+                    }
+                    pull.cancel();break;
+                case MotionEvent.ACTION_POINTER_DOWN:
+                case MotionEvent.ACTION_CANCEL:
+                    boolean intercepted=pull.active();pull.cancel();if(!refreshing)hideRefreshIndicator();
+                    if(intercepted)return true;break;
             }
         }return super.dispatchTouchEvent(e);
     }
@@ -375,7 +379,7 @@ public final class MainActivity extends Activity {
         AlertDialog dialog=builder.create();connectionForm=dialog;
         dialog.setOnDismissListener(d->{
             if(connectionForm==dialog)connectionForm=null;
-            if(!forgetting[0]&&visible&&resumed&&live&&session!=null&&connectionStatus.isEmpty()&&!busy)refresh();
+            if(!forgetting[0]&&visible&&resumed&&session!=null&&connectionStatus.isEmpty()&&!busy)refresh();
         });
         createToken.setOnClickListener(v->{
             if(busy)return;
@@ -415,19 +419,14 @@ public final class MainActivity extends Activity {
                     busy=false;String msg=fail;
                     if(msg==null)try{SecureStore.Session next=new SecureStore.Session(newCreds,list);SecureStore.save(this,next);session=next;}catch(Exception e){msg=getString(R.string.storage_error);}
                     if(msg!=null){feedback.setText(msg);createToken.setEnabled(true);dialog.setCancelable(true);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);if(dialog.getButton(AlertDialog.BUTTON_NEUTRAL)!=null)dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(true);return;}
-                    token.setText("");live=true;entities=data;connectionStatus=getString(R.string.connected,DateFormat.getTimeInstance().format(new Date()));dialog.dismiss();getPreferences(MODE_PRIVATE).edit().putBoolean("demo_selected",false).apply();render();
+                    token.setText("");entities=data;connectionStatus=getString(R.string.connected,DateFormat.getTimeInstance().format(new Date()));dialog.dismiss();render();
                 });
             });
         });
     }
     private void forgetDialog(){new AlertDialog.Builder(this).setMessage(R.string.forget_question).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.forget,(d,w)->{
-        try{SecureStore.clear(this);session=null;setMode(true);}catch(Exception e){toast(R.string.storage_error);}
+        try{SecureStore.clear(this);session=null;resetConnectionView();}catch(Exception e){toast(R.string.storage_error);}
     }).show();}
-    private void simulate(DoorProfile p){
-        if(live)return;
-        if(p.confirmation)new AlertDialog.Builder(this).setTitle(getString(R.string.opening_question,p.name)).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.open,(d,w)->toast(R.string.done)).show();
-        else toast(R.string.done);
-    }
     private final class EntityPicker{
         String id;String domain;final Button button;final boolean optional;
         EntityPicker(LinearLayout l,int title,String domain,String id,boolean optional){
@@ -454,33 +453,30 @@ public final class MainActivity extends Activity {
         }
     }
     private void editor(DoorProfile existing){
-        if(busy)return;
-        final boolean real=live;
-        if(real&&session==null)return;
-        if(real&&existing==null&&entities.isEmpty()){toast(R.string.no_entities);return;}
+        if(busy||session==null)return;
+        if(existing==null&&entities.isEmpty()){toast(R.string.no_entities);return;}
         LinearLayout l=form();fieldLabel(l,R.string.name);EditText name=new EditText(this);name.setSingleLine(true);if(existing!=null)name.setText(existing.name);l.addView(name);
         fieldLabel(l,R.string.type);Spinner types=new Spinner(this);DoorProfile.Type[] values=DoorProfile.Type.values();String[] labels=new String[values.length];for(int i=0;i<values.length;i++)labels[i]=getString(label(values[i]));
         types.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels));if(existing!=null)types.setSelection(existing.type.ordinal());l.addView(types);
         DoorProfile.Type initial=existing==null?values[0]:existing.type;
-        final EntityPicker main=real?new EntityPicker(l,R.string.entity,initial.domain(),existing==null?"":existing.entity,false):null;
-        final EntityPicker contact=real?new EntityPicker(l,R.string.contact,"binary_sensor",existing==null?"":existing.contactEntity,true):null;
-        final EntityPicker lock=real?new EntityPicker(l,R.string.lock_sensor,"lock",existing==null?"":existing.lockEntity,true):null;
-        final EntityPicker availability=real?new EntityPicker(l,R.string.availability_sensor,"binary_sensor",existing==null?"":existing.availabilityEntity,true):null;
-        if(real)types.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){main.setDomain(values[pos].domain());}public void onNothingSelected(android.widget.AdapterView<?> p){}});
+        final EntityPicker main=new EntityPicker(l,R.string.entity,initial.domain(),existing==null?"":existing.entity,false);
+        final EntityPicker contact=new EntityPicker(l,R.string.contact,"binary_sensor",existing==null?"":existing.contactEntity,true);
+        final EntityPicker lock=new EntityPicker(l,R.string.lock_sensor,"lock",existing==null?"":existing.lockEntity,true);
+        final EntityPicker availability=new EntityPicker(l,R.string.availability_sensor,"binary_sensor",existing==null?"":existing.availabilityEntity,true);
+        types.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){main.setDomain(values[pos].domain());}public void onNothingSelected(android.widget.AdapterView<?> p){}});
         CheckBox confirm=new CheckBox(this);confirm.setText(R.string.confirm);confirm.setChecked(existing==null||existing.confirmation);l.addView(confirm);
-        CheckBox bio=new CheckBox(this);bio.setText(R.string.bio);bio.setChecked(existing!=null&&existing.biometric);bio.setEnabled(real);l.addView(bio);
-        if(real){l.addView(text(getString(R.string.relay_warning),12,WARN,false));l.addView(text(getString(R.string.script_warning),12,WARN,false));}
+        CheckBox bio=new CheckBox(this);bio.setText(R.string.bio);bio.setChecked(existing!=null&&existing.biometric);l.addView(bio);
+        l.addView(text(getString(R.string.relay_warning),12,WARN,false));l.addView(text(getString(R.string.script_warning),12,WARN,false));
         TextView error=text("",13,WARN,false);l.addView(error);
         AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(existing==null?R.string.add:R.string.edit).setView(wrap(l)).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.save,null);
-        if(existing!=null)b.setNeutralButton(R.string.remove,(d,w)->new AlertDialog.Builder(this).setMessage(real?R.string.delete_live_question:R.string.delete_question).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.remove,(dd,ww)->{if(live!=real)return;DoorList list=copy(current());list.remove(existing.id);if(commitDoors(list))render();}).show());
+        if(existing!=null)b.setNeutralButton(R.string.remove,(d,w)->new AlertDialog.Builder(this).setMessage(R.string.delete_live_question).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.remove,(dd,ww)->{if(session==null)return;DoorList list=copy(current());list.remove(existing.id);if(commitDoors(list))render();}).show());
         AlertDialog dialog=b.create();dialog.show();dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-            if(live!=real){dialog.dismiss();return;}
+            if(session==null){dialog.dismiss();return;}
             String n=name.getText().toString();DoorProfile.Type type=values[types.getSelectedItemPosition()];
             if(n.trim().isEmpty()||n.trim().length()>80){name.setError(getString(R.string.invalid));return;}
-            if(real&&!HaEntity.validId(main.id,type.domain())){error.setText(R.string.select_required);return;}
+            if(!HaEntity.validId(main.id,type.domain())){error.setText(R.string.select_required);return;}
             try{
-                DoorProfile p=real?DoorProfile.live(existing==null?null:existing.id,n,type,confirm.isChecked(),bio.isChecked(),main.id,contact.id,lock.id,availability.id):
-                    existing==null?DoorProfile.create(n,type,confirm.isChecked(),false):existing.edit(n,type,confirm.isChecked(),false);
+                DoorProfile p=DoorProfile.live(existing==null?null:existing.id,n,type,confirm.isChecked(),bio.isChecked(),main.id,contact.id,lock.id,availability.id);
                 DoorList list=copy(current());if(existing==null)list.add(p);else list.update(p);if(commitDoors(list)){render();dialog.dismiss();}
             }catch(IllegalArgumentException e){error.setText(R.string.select_required);}
         });

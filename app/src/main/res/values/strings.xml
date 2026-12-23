@@ -1,24 +1,16 @@
 <resources>
     <string name="app_name">HA Door Control</string>
-    <string name="demo">Demo mode · No connection to Home Assistant</string>
     <string name="my_doors">My access points</string>
     <string name="add">Add access point</string>
     <string name="edit">Edit access point</string>
     <string name="remove">Delete</string>
-    <string name="delete_question">Delete this demo access point?</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="name">Name</string>
     <string name="type">Device type</string>
     <string name="confirm">Confirm before opening</string>
     <string name="bio">Require device authentication (biometrics or screen lock)</string>
-    <string name="opening_question">Simulate opening %1$s?</string>
-    <string name="open">Simulate opening</string>
-    <string name="done">Simulation completed. No command was sent.</string>
     <string name="invalid">Enter a name between 1 and 80 characters.</string>
-    <string name="front_door">Front door</string>
-    <string name="apartment_door">Apartment door</string>
-    <string name="garage">Garage</string>
     <string name="button_type">Door opener</string>
     <string name="lock_type">Smart lock</string>
     <string name="switch_type">Relay</string>
@@ -26,17 +18,12 @@
     <string name="cover_type">Garage / gate</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
-    <string name="status_demo">Simulated device status</string>
     <string name="closed">Closed</string>
     <string name="locked">Locked</string>
     <string name="available">Available</string>
-    <string name="empty">Add a demo access point.</string>
-    <string name="version">0.1.0-alpha.6 · Technical preview</string>
+    <string name="version">0.1.0-alpha.7 · Technical preview</string>
     <string name="connect">Connect Home Assistant</string>
     <string name="connection">Home Assistant connection</string>
-    <string name="demo_mode">Demo mode</string>
-    <string name="live_mode">Live mode · Real device commands</string>
-    <string name="live">Exit demo mode</string>
     <string name="origin">HTTPS server address</string>
     <string name="token">Long-lived access token</string>
     <string name="token_hint">Leave blank to keep existing token for this address</string>
@@ -71,7 +58,7 @@
     <string name="invalid_connection">Enter a valid HTTPS address and access token.</string>
     <string name="storage_error">Encrypted storage could not be opened or saved.</string>
     <string name="forget">Remove stored connection</string>
-    <string name="forget_question">Remove the saved credentials and live access points? Demo access points remain.</string>
+    <string name="forget_question">Remove the saved credentials and live access points?</string>
     <string name="change_server">Changing server clears the existing live access points. A new token is required.</string>
     <string name="read_only">Commands are sent only after explicit button presses.</string>
     <string name="select_required">Select a matching device entity.</string>
@@ -109,4 +96,5 @@
     <string name="token_help">User profile → Security → Long-lived access tokens. Copy the token and paste it here.</string>
     <string name="invalid_token_address">Enter a valid HTTPS server address first.</string>
     <string name="browser_unavailable">No browser available. Open your user profile and Security in Home Assistant.</string>
+    <string name="refreshing">Refreshing status…</string>
 </resources>

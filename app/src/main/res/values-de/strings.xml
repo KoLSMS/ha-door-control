@@ -1,24 +1,16 @@
 <resources>
     <string name="app_name">HA Door Control</string>
-    <string name="demo">Demomodus · Keine Verbindung zu Home Assistant</string>
     <string name="my_doors">Meine Zugänge</string>
     <string name="add">Zugang hinzufügen</string>
     <string name="edit">Zugang bearbeiten</string>
     <string name="remove">Löschen</string>
-    <string name="delete_question">Diesen Demo-Zugang löschen?</string>
     <string name="save">Speichern</string>
     <string name="cancel">Abbrechen</string>
     <string name="name">Name</string>
     <string name="type">Gerätetyp</string>
     <string name="confirm">Bestätigung vor dem Öffnen</string>
     <string name="bio">Geräteauthentifizierung verlangen (Biometrie oder Displaysperre)</string>
-    <string name="opening_question">Öffnen von %1$s simulieren?</string>
-    <string name="open">Öffnen simulieren</string>
-    <string name="done">Simulation abgeschlossen. Kein Befehl gesendet.</string>
     <string name="invalid">Gib einen Namen mit 1 bis 80 Zeichen ein.</string>
-    <string name="front_door">Haustür</string>
-    <string name="apartment_door">Wohnungstür</string>
-    <string name="garage">Garage</string>
     <string name="button_type">Türöffner</string>
     <string name="lock_type">Smart Lock</string>
     <string name="switch_type">Relais</string>
@@ -26,17 +18,12 @@
     <string name="cover_type">Garage / Tor</string>
     <string name="move_up">Nach oben</string>
     <string name="move_down">Nach unten</string>
-    <string name="status_demo">Simulierter Gerätestatus</string>
     <string name="closed">Geschlossen</string>
     <string name="locked">Verriegelt</string>
     <string name="available">Erreichbar</string>
-    <string name="empty">Füge einen Demo-Zugang hinzu.</string>
-    <string name="version">0.1.0-alpha.6 · Technische Vorschau</string>
+    <string name="version">0.1.0-alpha.7 · Technische Vorschau</string>
     <string name="connect">Home Assistant verbinden</string>
     <string name="connection">Home-Assistant-Verbindung</string>
-    <string name="demo_mode">Demomodus</string>
-    <string name="live_mode">Live-Modus · Echte Gerätebefehle</string>
-    <string name="live">Demomodus verlassen</string>
     <string name="origin">HTTPS-Serveradresse</string>
     <string name="token">Langlebiger Zugriffstoken</string>
     <string name="token_hint">Leer lassen, um Token für diese Adresse zu behalten</string>
@@ -71,7 +58,7 @@
     <string name="invalid_connection">Gib eine gültige HTTPS-Adresse und einen Zugriffstoken ein.</string>
     <string name="storage_error">Verschlüsselter Speicher konnte nicht geöffnet oder gespeichert werden.</string>
     <string name="forget">Gespeicherte Verbindung entfernen</string>
-    <string name="forget_question">Gespeicherte Zugangsdaten und echte Zugänge entfernen? Demo-Zugänge bleiben erhalten.</string>
+    <string name="forget_question">Gespeicherte Zugangsdaten und echte Zugänge entfernen?</string>
     <string name="change_server">Ein Serverwechsel löscht die bisherigen echten Zugänge. Ein neuer Token ist erforderlich.</string>
     <string name="read_only">Befehle werden nur nach ausdrücklicher Betätigung gesendet.</string>
     <string name="select_required">Wähle eine passende Geräteentität aus.</string>
@@ -109,4 +96,5 @@
     <string name="token_help">Benutzerprofil → Sicherheit → Langlebige Zugriffstoken. Token kopieren und hier einfügen.</string>
     <string name="invalid_token_address">Gib zuerst eine gültige HTTPS-Serveradresse ein.</string>
     <string name="browser_unavailable">Kein Browser verfügbar. Öffne in Home Assistant dein Benutzerprofil und den Bereich Sicherheit.</string>
+    <string name="refreshing">Status wird aktualisiert…</string>
 </resources>
