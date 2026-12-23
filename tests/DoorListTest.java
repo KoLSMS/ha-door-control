@@ -16,6 +16,14 @@ public final class DoorListTest {
         DoorProfile live=DoorProfile.live(null,"Test",DoorProfile.Type.LOCK,true,"lock.demo","binary_sensor.demo","lock.demo","binary_sensor.online");
         check(live.entity.equals("lock.demo"));
         try{DoorProfile.live(null,"Test",DoorProfile.Type.LOCK,true,"button.demo","","","");throw new AssertionError();}catch(IllegalArgumentException expected){}
+        DoorList demo=new DoorList();demo.add(a);
+        DoorList configured=new DoorList();configured.add(live);
+        check(AccessMode.resolve(false,false)==AccessMode.UNCONFIGURED);
+        check(AccessMode.resolve(false,false).profiles(null,demo).all().isEmpty());
+        check(AccessMode.resolve(false,true).profiles(configured,demo).all().get(0)==live);
+        check(AccessMode.resolve(true,false).profiles(null,demo).all().get(0)==a);
+        check(AccessMode.resolve(true,true).profiles(configured,demo).all().get(0)==a);
+        check(AccessMode.resolve(false,true).profiles(configured,demo).all().size()==1);
         String fake="abcdefghijklmnopqrstuvwxyz1234567890";
         check(new HaCredentials("https://example.invalid:8123/",fake).origin.equals("https://example.invalid:8123"));
         for(String url:new String[]{"http://example.invalid","https://user@example.invalid","https://example.invalid/api","https://example.invalid?x=1","https://example.invalid#x"}){

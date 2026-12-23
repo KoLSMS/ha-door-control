@@ -1,16 +1,18 @@
 # HA Door Control
 
-Unofficial open-source Android client for Home Assistant doors and locks. No ads, tracking, or developer-operated cloud services.
+Unofficial open-source Android client for Home Assistant doors, gates and smart locks. No ads, tracking, or developer-operated cloud services.
 
-## 0.1.0-alpha.4 — live-control preview
+## 0.1.0-alpha.5 — live-control preview
 
-Connect to your Home Assistant HTTPS base address using a long-lived access token. Add doors from the searchable entity picker, optionally link a contact, lock and availability sensor, and configure confirmation and device authentication per door.
+Connect to your Home Assistant HTTPS base address using a long-lived access token. Add access points from the searchable entity picker, optionally link a contact, lock and availability sensor, and configure confirmation and device authentication per access point.
 
 * ESPHome / button: press
 * Smart lock: open latch (where supported), unlock, lock — distinct commands
 * Relay / switch: turn on (configure a safe automatic pulse/reset in HA)
 * Script: run a dedicated door script
 * Cover: open, close where supported
+
+New installations and upgrades from earlier previews start in the normal access overview. If no connection is configured, the overview is empty with a connection button. Example profiles are shown only after explicitly entering demo mode; saved live and demo profiles remain separate.
 
 Status is fetched on entering the live view or manually refreshing; no polling. The demo remains isolated and never sends real commands. Screenshots are allowed in the main views; the connection dialog containing credentials remains protected.
 

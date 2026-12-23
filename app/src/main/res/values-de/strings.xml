@@ -1,11 +1,11 @@
 <resources>
     <string name="app_name">HA Door Control</string>
     <string name="demo">Demomodus · Keine Verbindung zu Home Assistant</string>
-    <string name="my_doors">Meine Türen</string>
-    <string name="add">Tür hinzufügen</string>
-    <string name="edit">Tür bearbeiten</string>
+    <string name="my_doors">Meine Zugänge</string>
+    <string name="add">Zugang hinzufügen</string>
+    <string name="edit">Zugang bearbeiten</string>
     <string name="remove">Löschen</string>
-    <string name="delete_question">Diese Demo-Tür löschen?</string>
+    <string name="delete_question">Diesen Demo-Zugang löschen?</string>
     <string name="save">Speichern</string>
     <string name="cancel">Abbrechen</string>
     <string name="name">Name</string>
@@ -30,13 +30,13 @@
     <string name="closed">Geschlossen</string>
     <string name="locked">Verriegelt</string>
     <string name="available">Erreichbar</string>
-    <string name="empty">Füge deine erste Demo-Tür hinzu.</string>
-    <string name="version">0.1.0-alpha.4 · Technische Vorschau</string>
+    <string name="empty">Füge einen Demo-Zugang hinzu.</string>
+    <string name="version">0.1.0-alpha.5 · Technische Vorschau</string>
     <string name="connect">Home Assistant verbinden</string>
     <string name="connection">Home-Assistant-Verbindung</string>
     <string name="demo_mode">Demomodus</string>
-    <string name="live_mode">Live-Modus · Echte Türbefehle</string>
-    <string name="live">Live-Modus</string>
+    <string name="live_mode">Live-Modus · Echte Gerätebefehle</string>
+    <string name="live">Demomodus verlassen</string>
     <string name="origin">HTTPS-Serveradresse</string>
     <string name="token">Langlebiger Zugriffstoken</string>
     <string name="token_hint">Leer lassen, um Token für diese Adresse zu behalten</string>
@@ -49,7 +49,7 @@
     <string name="unavailable">Nicht erreichbar</string>
     <string name="not_selected">Nicht ausgewählt</string>
     <string name="entity">Geräteentität</string>
-    <string name="contact">Türkontakt (on = offen)</string>
+    <string name="contact">Tür-/Torkontakt (on = offen)</string>
     <string name="lock_sensor">Schlosszustand (optional)</string>
     <string name="availability_sensor">Verfügbarkeitssensor (on = erreichbar)</string>
     <string name="search_entity">Entitäten suchen</string>
@@ -71,14 +71,14 @@
     <string name="invalid_connection">Gib eine gültige HTTPS-Adresse und einen Zugriffstoken ein.</string>
     <string name="storage_error">Verschlüsselter Speicher konnte nicht geöffnet oder gespeichert werden.</string>
     <string name="forget">Gespeicherte Verbindung entfernen</string>
-    <string name="forget_question">Gespeicherte Zugangsdaten und Live-Türprofile entfernen? Demo-Türen bleiben erhalten.</string>
-    <string name="change_server">Ein Serverwechsel löscht die bisherigen Live-Türprofile. Ein neuer Token ist erforderlich.</string>
+    <string name="forget_question">Gespeicherte Zugangsdaten und echte Zugänge entfernen? Demo-Zugänge bleiben erhalten.</string>
+    <string name="change_server">Ein Serverwechsel löscht die bisherigen echten Zugänge. Ein neuer Token ist erforderlich.</string>
     <string name="read_only">Befehle werden nur nach ausdrücklicher Betätigung gesendet.</string>
     <string name="select_required">Wähle eine passende Geräteentität aus.</string>
     <string name="privacy_note">Der Token wird auf diesem Gerät gespeichert und nur an den eingerichteten Home-Assistant-Server gesendet. Nutze HTTPS und möglichst ein separates Nicht-Admin-Konto.</string>
-    <string name="empty_live">Füge deine erste Tür aus Home Assistant hinzu.</string>
+    <string name="empty_live">Füge deinen ersten Zugang aus Home Assistant hinzu.</string>
     <string name="device_status">Gerätestatus</string>
-    <string name="delete_live_question">Dieses Live-Türprofil löschen?</string>
+    <string name="delete_live_question">Diesen Zugang löschen?</string>
     <string name="open_door">Öffnen</string>
     <string name="unlock_action">Entriegeln</string>
     <string name="lock_action">Verriegeln</string>
@@ -88,8 +88,8 @@
     <string name="confirm_action">%1$s: %2$s?</string>
     <string name="confirm_real">Dies sendet einen echten Befehl an Home Assistant.</string>
     <string name="action_running">Befehl wird gesendet…</string>
-    <string name="action_sent">Befehl von Home Assistant angenommen. Die tatsächliche Türstellung ist nicht bestätigt. Status aktualisieren.</string>
-    <string name="action_uncertain">Befehl wurde möglicherweise ausgeführt. Prüfe die Tür, bevor du es erneut versuchst.</string>
+    <string name="action_sent">Befehl von Home Assistant angenommen. Der tatsächliche Gerätezustand ist nicht bestätigt. Status aktualisieren.</string>
+    <string name="action_uncertain">Befehl wurde möglicherweise ausgeführt. Prüfe den tatsächlichen Zustand, bevor du es erneut versuchst.</string>
     <string name="action_cancelled">Befehl abgebrochen.</string>
     <string name="action_unsupported">Dieses Gerät unterstützt die Aktion im aktuellen Zustand nicht.</string>
     <string name="action_unavailable">Gerät nicht erreichbar. Kein Befehl gesendet.</string>
@@ -99,7 +99,10 @@
     <string name="command_blocked">Ein anderer Befehl läuft oder wurde gerade gesendet.</string>
     <string name="lock_open_unavailable">Das Schloss meldet keine Fallenöffnung. Entriegeln ist ein eigener Befehl.</string>
     <string name="relay_warning">Nur ein Relais verwenden, das in Home Assistant sicher automatisch pulst/zurücksetzt. Die App schaltet es nicht automatisch aus.</string>
-    <string name="script_warning">Wähle nur ein Skript, das für diese Tür vorgesehen ist.</string>
+    <string name="script_warning">Wähle nur ein Skript, das für diesen Zugang vorgesehen ist.</string>
     <string name="refresh_after_command">Der letzte Status kann veraltet sein. Bitte aktualisieren.</string>
     <string name="confirm_always">Auch Schließen und Verriegeln sind echte Befehle.</string>
+    <string name="no_accesses">Noch keine Zugänge eingerichtet</string>
+    <string name="not_configured">Home Assistant nicht verbunden</string>
+    <string name="setup_hint">Verbinde Home Assistant, um Türen, Tore und smarte Schlösser hinzuzufügen.</string>
 </resources>

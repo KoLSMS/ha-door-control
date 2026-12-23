@@ -1,11 +1,11 @@
 <resources>
     <string name="app_name">HA Door Control</string>
     <string name="demo">Demo mode · No connection to Home Assistant</string>
-    <string name="my_doors">My doors</string>
-    <string name="add">Add door</string>
-    <string name="edit">Edit door</string>
+    <string name="my_doors">My access points</string>
+    <string name="add">Add access point</string>
+    <string name="edit">Edit access point</string>
     <string name="remove">Delete</string>
-    <string name="delete_question">Delete this demo door?</string>
+    <string name="delete_question">Delete this demo access point?</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="name">Name</string>
@@ -30,13 +30,13 @@
     <string name="closed">Closed</string>
     <string name="locked">Locked</string>
     <string name="available">Available</string>
-    <string name="empty">Add your first demo door.</string>
-    <string name="version">0.1.0-alpha.4 · Technical preview</string>
+    <string name="empty">Add a demo access point.</string>
+    <string name="version">0.1.0-alpha.5 · Technical preview</string>
     <string name="connect">Connect Home Assistant</string>
     <string name="connection">Home Assistant connection</string>
     <string name="demo_mode">Demo mode</string>
-    <string name="live_mode">Live mode · Real door commands</string>
-    <string name="live">Live mode</string>
+    <string name="live_mode">Live mode · Real device commands</string>
+    <string name="live">Exit demo mode</string>
     <string name="origin">HTTPS server address</string>
     <string name="token">Long-lived access token</string>
     <string name="token_hint">Leave blank to keep existing token for this address</string>
@@ -49,7 +49,7 @@
     <string name="unavailable">Unavailable</string>
     <string name="not_selected">Not selected</string>
     <string name="entity">Device entity</string>
-    <string name="contact">Door contact (on = open)</string>
+    <string name="contact">Door/gate contact (on = open)</string>
     <string name="lock_sensor">Lock state (optional)</string>
     <string name="availability_sensor">Availability sensor (on = available)</string>
     <string name="search_entity">Search entities</string>
@@ -71,14 +71,14 @@
     <string name="invalid_connection">Enter a valid HTTPS address and access token.</string>
     <string name="storage_error">Encrypted storage could not be opened or saved.</string>
     <string name="forget">Remove stored connection</string>
-    <string name="forget_question">Remove the saved credentials and live door profiles? Demo profiles remain.</string>
-    <string name="change_server">Changing server clears the existing live profiles. A new token is required.</string>
+    <string name="forget_question">Remove the saved credentials and live access points? Demo access points remain.</string>
+    <string name="change_server">Changing server clears the existing live access points. A new token is required.</string>
     <string name="read_only">Commands are sent only after explicit button presses.</string>
     <string name="select_required">Select a matching device entity.</string>
     <string name="privacy_note">The token is stored on this device and sent only to the configured Home Assistant server. Use HTTPS and a dedicated non-admin account where possible.</string>
-    <string name="empty_live">Add your first door from Home Assistant.</string>
+    <string name="empty_live">Add your first access point from Home Assistant.</string>
     <string name="device_status">Device status</string>
-    <string name="delete_live_question">Delete this live door profile?</string>
+    <string name="delete_live_question">Delete this access point?</string>
     <string name="open_door">Open</string>
     <string name="unlock_action">Unlock</string>
     <string name="lock_action">Lock</string>
@@ -88,8 +88,8 @@
     <string name="confirm_action">%1$s: %2$s?</string>
     <string name="confirm_real">This sends a real command to Home Assistant.</string>
     <string name="action_running">Sending command…</string>
-    <string name="action_sent">Command accepted by Home Assistant. Physical door position is not confirmed. Refresh status.</string>
-    <string name="action_uncertain">The command may have been executed. Check the door before trying again.</string>
+    <string name="action_sent">Command accepted by Home Assistant. The actual device state is not confirmed. Refresh status.</string>
+    <string name="action_uncertain">The command may have been executed. Check the actual state before trying again.</string>
     <string name="action_cancelled">Command cancelled.</string>
     <string name="action_unsupported">Action not supported by this device in its current state.</string>
     <string name="action_unavailable">Device not available. No command sent.</string>
@@ -99,7 +99,10 @@
     <string name="command_blocked">Another command is in progress or was just sent.</string>
     <string name="lock_open_unavailable">The lock does not report latch-opening support. Unlock is a separate action.</string>
     <string name="relay_warning">Use only a relay configured for safe automatic pulse/reset in Home Assistant. The app does not switch it off automatically.</string>
-    <string name="script_warning">Select only a script intended to operate this door.</string>
+    <string name="script_warning">Select only a script intended to operate this access point.</string>
     <string name="refresh_after_command">Last status may be outdated. Refresh to check.</string>
     <string name="confirm_always">Closing and locking are also real commands.</string>
+    <string name="no_accesses">No access points set up yet</string>
+    <string name="not_configured">Home Assistant not connected</string>
+    <string name="setup_hint">Connect Home Assistant to add doors, gates and smart locks.</string>
 </resources>

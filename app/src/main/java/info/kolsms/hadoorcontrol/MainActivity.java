@@ -30,7 +30,7 @@ public final class MainActivity extends Activity {
     private static final int BG=0xff101d24,CARD=0xff1a2c34,FG=0xffeff8f5,MUTED=0xffaec2c5,GREEN=0xff70e3bd,WARN=0xffffd09b;
     private DoorList demoDoors=new DoorList();
     private SecureStore.Session session;
-    private boolean live,busy,pulling;
+    private boolean live,busy,pulling,demoLoaded;
     private volatile boolean visible,resumed,commandPending;
     private CancellationSignal biometricCancel;
     private AlertDialog actionDialog;
@@ -48,9 +48,10 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
         // Main views are intentionally screenshot-friendly; credentials are protected separately.
-        restoreDemo();
         if(SecureStore.exists(this))try{session=SecureStore.load(this);}catch(Exception e){connectionStatus=getString(R.string.storage_error);}
-        live=session!=null&&getPreferences(MODE_PRIVATE).getBoolean("live_mode",false);
+        // Old previews defaulted to demo; only the new explicit preference opts in.
+        live=!getPreferences(MODE_PRIVATE).getBoolean("demo_selected",false);
+        if(!live)restoreDemo();
         scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
         content=column();scroll.addView(content);setContentView(scroll);
         scroll.setOnApplyWindowInsetsListener((v,i)->{
@@ -74,6 +75,8 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy(){worker.shutdown();super.onDestroy();}
     private void restoreDemo(){
+        if(demoLoaded)return;
+        demoLoaded=true;
         String saved=getPreferences(MODE_PRIVATE).getString("demo_profiles",null);
         if(saved==null){
             demoDoors.add(DoorProfile.create(getString(R.string.front_door),DoorProfile.Type.BUTTON,true,false));
@@ -94,7 +97,8 @@ public final class MainActivity extends Activity {
         }catch(JSONException e){throw new IllegalStateException(e);}
     }
     private DoorList copy(DoorList d){DoorList c=new DoorList();for(DoorProfile p:d.all())c.add(p);return c;}
-    private DoorList current(){return live&&session!=null?session.doors:demoDoors;}
+    private AccessMode accessMode(){return AccessMode.resolve(!live,session!=null);}
+    private DoorList current(){return accessMode().profiles(session==null?null:session.doors,demoDoors);}
     private boolean commitDoors(DoorList updated){
         if(!live){demoDoors=updated;persistDemo();return true;}
         if(session==null)return false;
@@ -103,9 +107,9 @@ public final class MainActivity extends Activity {
     }
     private void setMode(boolean mode){
         if(busy)return;actionStatus="";
-        if(mode&&session==null){connectionDialog();return;}
+        if(!mode)restoreDemo();
         generation++;busy=false;entities=Collections.emptyList();connectionStatus="";
-        live=mode;getPreferences(MODE_PRIVATE).edit().putBoolean("live_mode",mode).apply();render();
+        live=mode;getPreferences(MODE_PRIVATE).edit().putBoolean("demo_selected",!mode).apply();render();
         if(live)refresh();
     }
     private GradientDrawable shape(int color,int radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));return g;}
@@ -125,6 +129,7 @@ public final class MainActivity extends Activity {
     private void render(){
         content.removeAllViews();
         content.addView(text(getString(R.string.app_name),30,FG,true));gap(content,8);
+        if(accessMode()==AccessMode.UNCONFIGURED){renderUnconfigured();return;}
         content.addView(text(getString(live?R.string.live_mode:R.string.demo),14,live?WARN:GREEN,true));
         if(live){
             gap(content,8);content.addView(text(connectionStatus.isEmpty()?getString(R.string.not_connected):connectionStatus,14,MUTED,false));
@@ -137,7 +142,7 @@ public final class MainActivity extends Activity {
         if(live&&!actionStatus.isEmpty()){gap(content,10);content.addView(text(actionStatus,14,WARN,true));}
         gap(content,22);content.addView(text(getString(R.string.my_doors),22,FG,true));gap(content,12);
         List<DoorProfile> list=current().all();
-        if(list.isEmpty())content.addView(text(getString(live?R.string.empty_live:R.string.empty),16,MUTED,false));
+        if(list.isEmpty()){content.addView(emptyCard(live?R.string.empty_live:R.string.empty));gap(content,12);}
         for(int i=0;i<list.size();i++){
             DoorProfile p=list.get(i);LinearLayout card=column();card.setPadding(dp(16),dp(16),dp(16),dp(16));card.setBackground(shape(CARD,20));
             LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);
@@ -159,7 +164,27 @@ public final class MainActivity extends Activity {
             card.addView(tools);content.addView(card);gap(content,12);
         }
         Button add=btn("+ "+getString(R.string.add),true);add.setEnabled(!busy);add.setOnClickListener(v->editor(null));content.addView(add);
-        if(live){gap(content,10);content.addView(text(getString(R.string.read_only),13,WARN,false));}
+        if(live&&!list.isEmpty()){gap(content,10);content.addView(text(getString(R.string.read_only),13,WARN,false));}
+        gap(content,18);content.addView(text(getString(R.string.version),12,MUTED,false));
+    }
+    private LinearLayout emptyCard(int description){
+        LinearLayout card=column();card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(dp(20),dp(24),dp(20),dp(24));card.setBackground(shape(CARD,20));
+        ImageView image=new ImageView(this);image.setImageResource(R.drawable.door);
+        image.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        card.addView(image,new LinearLayout.LayoutParams(dp(54),dp(54)));gap(card,12);
+        TextView title=text(getString(R.string.no_accesses),18,FG,true);title.setGravity(Gravity.CENTER);card.addView(title);
+        gap(card,6);TextView hint=text(getString(description),15,MUTED,false);hint.setGravity(Gravity.CENTER);card.addView(hint);
+        return card;
+    }
+    private void renderUnconfigured(){
+        content.addView(text(getString(R.string.not_configured),14,MUTED,true));
+        if(!connectionStatus.isEmpty()){gap(content,8);content.addView(text(connectionStatus,13,WARN,false));}
+        gap(content,22);content.addView(text(getString(R.string.my_doors),22,FG,true));gap(content,12);
+        LinearLayout card=emptyCard(R.string.setup_hint);gap(card,18);
+        Button connect=btn(getString(R.string.connect),true);connect.setEnabled(!busy);connect.setOnClickListener(v->connectionDialog());
+        card.addView(connect,new LinearLayout.LayoutParams(-1,-2));content.addView(card);
+        gap(content,12);Button demo=btn(getString(R.string.demo_mode),false);demo.setEnabled(!busy);demo.setOnClickListener(v->setMode(false));content.addView(demo);
         gap(content,18);content.addView(text(getString(R.string.version),12,MUTED,false));
     }
     private void move(String id,int d){DoorList list=copy(current());list.move(id,d);if(commitDoors(list))render();}
@@ -370,13 +395,13 @@ public final class MainActivity extends Activity {
                     busy=false;String msg=fail;
                     if(msg==null)try{SecureStore.Session next=new SecureStore.Session(newCreds,list);SecureStore.save(this,next);session=next;}catch(Exception e){msg=getString(R.string.storage_error);}
                     if(msg!=null){feedback.setText(msg);dialog.setCancelable(true);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);if(dialog.getButton(AlertDialog.BUTTON_NEUTRAL)!=null)dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(true);return;}
-                    token.setText("");dialog.dismiss();live=true;entities=data;connectionStatus=getString(R.string.connected,DateFormat.getTimeInstance().format(new Date()));getPreferences(MODE_PRIVATE).edit().putBoolean("live_mode",true).apply();render();
+                    token.setText("");dialog.dismiss();live=true;entities=data;connectionStatus=getString(R.string.connected,DateFormat.getTimeInstance().format(new Date()));getPreferences(MODE_PRIVATE).edit().putBoolean("demo_selected",false).apply();render();
                 });
             });
         });
     }
     private void forgetDialog(){new AlertDialog.Builder(this).setMessage(R.string.forget_question).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.forget,(d,w)->{
-        try{SecureStore.clear(this);session=null;setMode(false);}catch(Exception e){toast(R.string.storage_error);}
+        try{SecureStore.clear(this);session=null;setMode(true);}catch(Exception e){toast(R.string.storage_error);}
     }).show();}
     private void simulate(DoorProfile p){
         if(live)return;
@@ -411,6 +436,7 @@ public final class MainActivity extends Activity {
     private void editor(DoorProfile existing){
         if(busy)return;
         final boolean real=live;
+        if(real&&session==null)return;
         if(real&&existing==null&&entities.isEmpty()){toast(R.string.no_entities);return;}
         LinearLayout l=form();fieldLabel(l,R.string.name);EditText name=new EditText(this);name.setSingleLine(true);if(existing!=null)name.setText(existing.name);l.addView(name);
         fieldLabel(l,R.string.type);Spinner types=new Spinner(this);DoorProfile.Type[] values=DoorProfile.Type.values();String[] labels=new String[values.length];for(int i=0;i<values.length;i++)labels[i]=getString(label(values[i]));
