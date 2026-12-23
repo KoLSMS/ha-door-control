@@ -33,7 +33,7 @@ public final class MainActivity extends Activity {
     private boolean live,busy,pulling,demoLoaded;
     private volatile boolean visible,resumed,commandPending;
     private CancellationSignal biometricCancel;
-    private AlertDialog actionDialog;
+    private AlertDialog actionDialog,connectionForm;
     private static final AtomicBoolean COMMAND_RUNNING=new AtomicBoolean(false);
     private static final AtomicLong LAST_COMMAND=new AtomicLong(-10000L);
     private String actionStatus="";
@@ -60,7 +60,7 @@ public final class MainActivity extends Activity {
         });
         render();
     }
-    @Override protected void onStart(){super.onStart();visible=true;if(live)refresh();}
+    @Override protected void onStart(){super.onStart();visible=true;if(live&&connectionForm==null)refresh();}
     @Override protected void onResume(){super.onResume();resumed=true;if(content!=null)render();}
     @Override protected void onPause(){
         resumed=false;
@@ -358,17 +358,37 @@ public final class MainActivity extends Activity {
     private void fieldLabel(LinearLayout l,int label){l.addView(text(getString(label),14,FG,true));}
     private ScrollView wrap(LinearLayout l){ScrollView s=new ScrollView(this);s.addView(l);return s;}
     private void connectionDialog(){
-        if(busy)return;
+        if(busy||connectionForm!=null)return;
         LinearLayout l=form();fieldLabel(l,R.string.origin);
         EditText url=new EditText(this);url.setSingleLine(true);url.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);url.setHint("https://homeassistant.example");l.addView(url);
         fieldLabel(l,R.string.token);EditText token=new EditText(this);token.setSingleLine(true);token.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         token.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);token.setImportantForContentCapture(android.view.View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);token.setSaveEnabled(false);l.addView(token);
         if(session!=null){url.setText(session.credentials.origin);token.setHint(R.string.token_hint);}
+        gap(l,6);
+        Button createToken=btn(getString(R.string.create_token),false);l.addView(createToken);
+        l.addView(text(getString(R.string.token_help),13,MUTED,false));gap(l,8);
         l.addView(text(getString(R.string.privacy_note),13,MUTED,false));l.addView(text(getString(R.string.change_server),13,WARN,false));
         TextView feedback=text("",14,WARN,false);l.addView(feedback);
         AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(R.string.connection).setView(wrap(l)).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.check_connection,null);
-        if(SecureStore.exists(this))builder.setNeutralButton(R.string.forget,(d,w)->forgetDialog());
-        AlertDialog dialog=builder.create();
+        final boolean[] forgetting={false};
+        if(SecureStore.exists(this))builder.setNeutralButton(R.string.forget,(d,w)->{forgetting[0]=true;forgetDialog();});
+        AlertDialog dialog=builder.create();connectionForm=dialog;
+        dialog.setOnDismissListener(d->{
+            if(connectionForm==dialog)connectionForm=null;
+            if(!forgetting[0]&&visible&&resumed&&live&&session!=null&&connectionStatus.isEmpty()&&!busy)refresh();
+        });
+        createToken.setOnClickListener(v->{
+            if(busy)return;
+            final String address;
+            try{address=HaCredentials.securityPage(url.getText().toString());}
+            catch(IllegalArgumentException err){feedback.setText(R.string.invalid_token_address);return;}
+            try{
+                android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(address));
+                intent.addCategory(android.content.Intent.CATEGORY_BROWSABLE);
+                // Only the validated origin and fixed path; never include the token or extras.
+                startActivity(intent);feedback.setText("");
+            }catch(android.content.ActivityNotFoundException|SecurityException err){feedback.setText(R.string.browser_unavailable);}
+        });
         // Protect the credential dialog before its first visible frame.
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
@@ -384,7 +404,7 @@ public final class MainActivity extends Activity {
             }catch(IllegalArgumentException err){feedback.setText(R.string.invalid_connection);return;}
             final DoorList list=session!=null&&session.credentials.origin.equals(newCreds.origin)?copy(session.doors):new DoorList();
             int g=++generation;busy=true;dialog.setCancelable(false);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);if(dialog.getButton(AlertDialog.BUTTON_NEUTRAL)!=null)dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(false);
-            feedback.setText(R.string.checking);
+            feedback.setText(R.string.checking);createToken.setEnabled(false);
             worker.execute(()->{
                 if(g!=generation){runOnUiThread(dialog::dismiss);return;}
                 List<HaEntity> found;String error=null;
@@ -394,8 +414,8 @@ public final class MainActivity extends Activity {
                     if(g!=generation||!visible||isFinishing()||isDestroyed()){dialog.dismiss();return;}
                     busy=false;String msg=fail;
                     if(msg==null)try{SecureStore.Session next=new SecureStore.Session(newCreds,list);SecureStore.save(this,next);session=next;}catch(Exception e){msg=getString(R.string.storage_error);}
-                    if(msg!=null){feedback.setText(msg);dialog.setCancelable(true);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);if(dialog.getButton(AlertDialog.BUTTON_NEUTRAL)!=null)dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(true);return;}
-                    token.setText("");dialog.dismiss();live=true;entities=data;connectionStatus=getString(R.string.connected,DateFormat.getTimeInstance().format(new Date()));getPreferences(MODE_PRIVATE).edit().putBoolean("demo_selected",false).apply();render();
+                    if(msg!=null){feedback.setText(msg);createToken.setEnabled(true);dialog.setCancelable(true);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);if(dialog.getButton(AlertDialog.BUTTON_NEUTRAL)!=null)dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(true);return;}
+                    token.setText("");live=true;entities=data;connectionStatus=getString(R.string.connected,DateFormat.getTimeInstance().format(new Date()));dialog.dismiss();getPreferences(MODE_PRIVATE).edit().putBoolean("demo_selected",false).apply();render();
                 });
             });
         });

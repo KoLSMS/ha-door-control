@@ -2,9 +2,9 @@
 
 Unofficial open-source Android client for Home Assistant doors, gates and smart locks. No ads, tracking, or developer-operated cloud services.
 
-## 0.1.0-alpha.5 — live-control preview
+## 0.1.0-alpha.6 — live-control preview
 
-Connect to your Home Assistant HTTPS base address using a long-lived access token. Add access points from the searchable entity picker, optionally link a contact, lock and availability sensor, and configure confirmation and device authentication per access point.
+Connect to your Home Assistant HTTPS base address using a long-lived access token. The connection form includes a direct link to your entered server’s profile security page to create a token, without sending any credentials through the link. Add access points from the searchable entity picker, optionally link a contact, lock and availability sensor, and configure confirmation and device authentication per access point.
 
 * ESPHome / button: press
 * Smart lock: open latch (where supported), unlock, lock — distinct commands

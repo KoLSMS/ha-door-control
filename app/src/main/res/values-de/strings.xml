@@ -31,7 +31,7 @@
     <string name="locked">Verriegelt</string>
     <string name="available">Erreichbar</string>
     <string name="empty">Füge einen Demo-Zugang hinzu.</string>
-    <string name="version">0.1.0-alpha.5 · Technische Vorschau</string>
+    <string name="version">0.1.0-alpha.6 · Technische Vorschau</string>
     <string name="connect">Home Assistant verbinden</string>
     <string name="connection">Home-Assistant-Verbindung</string>
     <string name="demo_mode">Demomodus</string>
@@ -105,4 +105,8 @@
     <string name="no_accesses">Noch keine Zugänge eingerichtet</string>
     <string name="not_configured">Home Assistant nicht verbunden</string>
     <string name="setup_hint">Verbinde Home Assistant, um Türen, Tore und smarte Schlösser hinzuzufügen.</string>
+    <string name="create_token">Zugriffstoken in Home Assistant erstellen</string>
+    <string name="token_help">Benutzerprofil → Sicherheit → Langlebige Zugriffstoken. Token kopieren und hier einfügen.</string>
+    <string name="invalid_token_address">Gib zuerst eine gültige HTTPS-Serveradresse ein.</string>
+    <string name="browser_unavailable">Kein Browser verfügbar. Öffne in Home Assistant dein Benutzerprofil und den Bereich Sicherheit.</string>
 </resources>

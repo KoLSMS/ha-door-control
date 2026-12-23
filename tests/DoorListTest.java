@@ -24,6 +24,11 @@ public final class DoorListTest {
         check(AccessMode.resolve(true,false).profiles(null,demo).all().get(0)==a);
         check(AccessMode.resolve(true,true).profiles(configured,demo).all().get(0)==a);
         check(AccessMode.resolve(false,true).profiles(configured,demo).all().size()==1);
+        check(HaCredentials.securityPage(" https://example.invalid:8123/ ").equals("https://example.invalid:8123/profile/security"));
+        check(HaCredentials.securityPage("https://[::1]:8123").equals("https://[::1]:8123/profile/security"));
+        for(String url:new String[]{"","http://example.invalid","https://user@example.invalid","https://example.invalid/path","https://example.invalid?token=secret","https://example.invalid#secret","javascript:alert(1)","https://example.invalid:0","https://example.invalid:65536"}){
+            try{HaCredentials.securityPage(url);throw new AssertionError();}catch(IllegalArgumentException expected){}
+        }
         String fake="abcdefghijklmnopqrstuvwxyz1234567890";
         check(new HaCredentials("https://example.invalid:8123/",fake).origin.equals("https://example.invalid:8123"));
         for(String url:new String[]{"http://example.invalid","https://user@example.invalid","https://example.invalid/api","https://example.invalid?x=1","https://example.invalid#x"}){

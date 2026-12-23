@@ -31,7 +31,7 @@
     <string name="locked">Locked</string>
     <string name="available">Available</string>
     <string name="empty">Add a demo access point.</string>
-    <string name="version">0.1.0-alpha.5 · Technical preview</string>
+    <string name="version">0.1.0-alpha.6 · Technical preview</string>
     <string name="connect">Connect Home Assistant</string>
     <string name="connection">Home Assistant connection</string>
     <string name="demo_mode">Demo mode</string>
@@ -105,4 +105,8 @@
     <string name="no_accesses">No access points set up yet</string>
     <string name="not_configured">Home Assistant not connected</string>
     <string name="setup_hint">Connect Home Assistant to add doors, gates and smart locks.</string>
+    <string name="create_token">Create access token in Home Assistant</string>
+    <string name="token_help">User profile → Security → Long-lived access tokens. Copy the token and paste it here.</string>
+    <string name="invalid_token_address">Enter a valid HTTPS server address first.</string>
+    <string name="browser_unavailable">No browser available. Open your user profile and Security in Home Assistant.</string>
 </resources>
