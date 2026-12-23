@@ -18,6 +18,8 @@ g=Path('app/build.gradle').read_text()
 code=re.search(r'versionCode (\d+)',g).group(1)
 name=re.search(r"versionName '([^']+)'",g).group(1)
 s=Path('app/src/main/AndroidManifest.xml').read_text()
+# Standalone aapt2 has no Gradle build-type merger. Explicitly disable debugging.
+s=s.replace('android:allowBackup="false"','android:allowBackup="false" android:debuggable="false"')
 s=s.replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">',f'<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="info.kolsms.hadoorcontrol" android:versionCode="{code}" android:versionName="{name}">\n    <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="35"/>')
 Path('build/local-release/AndroidManifest.xml').write_text(s)
 PY

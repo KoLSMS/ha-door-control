@@ -32,6 +32,7 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      # Release build type supplies the non-debuggable manifest flag.
       - name: Test and compile release source
         run: |
           set -euo pipefail
