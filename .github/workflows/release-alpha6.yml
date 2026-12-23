@@ -1,8 +1,6 @@
 name: Publish alpha 6 token setup
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/release-alpha6.yml']
+  # Historical release: avoid automatic reruns when maintaining the changelog.
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,7 +57,7 @@ jobs:
           if "$tools/aapt2" dump badging "$apk" | grep -F 'application-debuggable'; then echo 'Debuggable APK rejected'; exit 1; fi
           "$tools/aapt2" dump permissions "$apk" | grep -F 'android.permission.USE_BIOMETRIC'
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
-          cp RELEASE_NOTES_ALPHA6.md dist/RELEASE_NOTES.md
+          python3 scripts/release-notes.py 0.1.0-alpha.6 > dist/RELEASE_NOTES.md
       - uses: actions/upload-artifact@v4
         with:
           name: alpha6-preview

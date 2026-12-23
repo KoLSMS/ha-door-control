@@ -1,8 +1,6 @@
 name: Publish alpha 2 read-only preview
 on:
-  push:
-    branches: [main, develop]
-    paths: ['.github/workflows/release-alpha2.yml']
+  # Historical release: avoid automatic reruns when maintaining the changelog.
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,7 +44,7 @@ jobs:
           "$tools/aapt2" dump permissions "$apk" | grep -F 'android.permission.INTERNET'
           if grep -R -F '/api/services/' app/src/main/java; then echo 'Unexpected service action endpoint'; exit 1; fi
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
-          cp RELEASE_NOTES_ALPHA2.md dist/RELEASE_NOTES.md
+          python3 scripts/release-notes.py 0.1.0-alpha.2 > dist/RELEASE_NOTES.md
       - uses: actions/upload-artifact@v4
         with:
           name: alpha2-preview

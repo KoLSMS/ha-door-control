@@ -1,8 +1,6 @@
 name: Publish alpha 1 offline preview
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/release-alpha1.yml']
+  # Historical release: avoid automatic reruns when maintaining the changelog.
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,7 +43,7 @@ jobs:
           "$tools/aapt2" dump badging "$apk" | grep -F "versionName='0.1.0-alpha.1'"
           if "$tools/aapt2" dump permissions "$apk" | grep -F 'android.permission.INTERNET'; then echo 'Unexpected Internet permission'; exit 1; fi
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
-          cp RELEASE_NOTES.md dist/
+          python3 scripts/release-notes.py 0.1.0-alpha.1 > dist/RELEASE_NOTES.md
       - uses: actions/upload-artifact@v4
         with:
           name: alpha1-preview
