@@ -1,0 +1,73 @@
+name: Publish alpha 1 offline preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-alpha1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-alpha1
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'KoLSMS/ha-door-control' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Install Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Test model and build offline APK
+        run: |
+          set -euo pipefail
+          bash scripts/test-model.sh
+          gradle --no-daemon :app:assembleDebug
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/HA-Door-Control-0.1.0-alpha.1-preview.apk
+          apk=dist/HA-Door-Control-0.1.0-alpha.1-preview.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt2" dump badging "$apk" | grep -F "versionName='0.1.0-alpha.1'"
+          if "$tools/aapt2" dump permissions "$apk" | grep -F 'android.permission.INTERNET'; then echo 'Unexpected Internet permission'; exit 1; fi
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          cp RELEASE_NOTES.md dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpha1-preview
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: alpha1-preview
+          path: dist/
+      - name: Publish explicitly requested alpha pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v0.1.0-alpha.1
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; leaving assets unchanged.'
+            exit 0
+          fi
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          gh release create "$tag" dist/HA-Door-Control-0.1.0-alpha.1-preview.apk dist/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title 'HA Door Control 0.1.0-alpha.1' --notes-file dist/RELEASE_NOTES.md
