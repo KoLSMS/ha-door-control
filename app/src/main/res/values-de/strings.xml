@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">HA Door Control</string>
+    <string name="demo">Demomodus · Keine Verbindung zu Home Assistant</string>
+    <string name="my_doors">Meine Türen</string>
+    <string name="add">Tür hinzufügen</string>
+    <string name="edit">Tür bearbeiten</string>
+    <string name="remove">Löschen</string>
+    <string name="delete_question">Diese Demo-Tür löschen?</string>
+    <string name="save">Speichern</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="name">Name</string>
+    <string name="type">Gerätetyp</string>
+    <string name="confirm">Bestätigung vor dem Öffnen</string>
+    <string name="bio">Biometrie (geplant)</string>
+    <string name="opening_question">Öffnen von %1$s simulieren?</string>
+    <string name="open">Öffnen simulieren</string>
+    <string name="done">Simulation abgeschlossen. Kein Befehl gesendet.</string>
+    <string name="invalid">Gib einen Namen mit 1 bis 80 Zeichen ein.</string>
+    <string name="front_door">Haustür</string>
+    <string name="apartment_door">Wohnungstür</string>
+    <string name="garage">Garage</string>
+    <string name="button_type">Türöffner</string>
+    <string name="lock_type">Smart Lock</string>
+    <string name="switch_type">Relais</string>
+    <string name="script_type">Skript</string>
+    <string name="cover_type">Garage / Tor</string>
+    <string name="move_up">Nach oben</string>
+    <string name="move_down">Nach unten</string>
+    <string name="status_demo">Simulierter Gerätestatus</string>
+    <string name="closed">Geschlossen</string>
+    <string name="locked">Verriegelt</string>
+    <string name="available">Erreichbar</string>
+    <string name="empty">Füge deine erste Demo-Tür hinzu.</string>
+    <string name="version">0.1.0-alpha.1 · Technische Vorschau</string>
+</resources>

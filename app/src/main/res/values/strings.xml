@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">HA Door Control</string>
+    <string name="demo">Demo mode · No connection to Home Assistant</string>
+    <string name="my_doors">My doors</string>
+    <string name="add">Add door</string>
+    <string name="edit">Edit door</string>
+    <string name="remove">Delete</string>
+    <string name="delete_question">Delete this demo door?</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="name">Name</string>
+    <string name="type">Device type</string>
+    <string name="confirm">Confirm before opening</string>
+    <string name="bio">Biometric authentication (planned)</string>
+    <string name="opening_question">Simulate opening %1$s?</string>
+    <string name="open">Simulate opening</string>
+    <string name="done">Simulation completed. No command was sent.</string>
+    <string name="invalid">Enter a name between 1 and 80 characters.</string>
+    <string name="front_door">Front door</string>
+    <string name="apartment_door">Apartment door</string>
+    <string name="garage">Garage</string>
+    <string name="button_type">Door opener</string>
+    <string name="lock_type">Smart lock</string>
+    <string name="switch_type">Relay</string>
+    <string name="script_type">Script</string>
+    <string name="cover_type">Garage / gate</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="status_demo">Simulated device status</string>
+    <string name="closed">Closed</string>
+    <string name="locked">Locked</string>
+    <string name="available">Available</string>
+    <string name="empty">Add your first demo door.</string>
+    <string name="version">0.1.0-alpha.1 · Technical preview</string>
+</resources>

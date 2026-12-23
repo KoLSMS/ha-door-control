@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p build/model-tests
+javac -d build/model-tests app/src/main/java/info/kolsms/hadoorcontrol/DoorProfile.java app/src/main/java/info/kolsms/hadoorcontrol/DoorList.java tests/DoorListTest.java
+java -cp build/model-tests info.kolsms.hadoorcontrol.DoorListTest
