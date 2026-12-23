@@ -13,6 +13,15 @@ public final class DoorListTest {
         list.remove(a.id);check(list.all().size()==1);
         try{list.add(b);throw new AssertionError();}catch(IllegalArgumentException expected){}
         try{DoorProfile.create(" ",DoorProfile.Type.BUTTON,true,false);throw new AssertionError();}catch(IllegalArgumentException expected){}
-        System.out.println("DoorList tests passed");
+        DoorProfile live=DoorProfile.live(null,"Test",DoorProfile.Type.LOCK,true,"lock.demo","binary_sensor.demo","lock.demo","binary_sensor.online");
+        check(live.entity.equals("lock.demo"));
+        try{DoorProfile.live(null,"Test",DoorProfile.Type.LOCK,true,"button.demo","","","");throw new AssertionError();}catch(IllegalArgumentException expected){}
+        String fake="abcdefghijklmnopqrstuvwxyz1234567890";
+        check(new HaCredentials("https://example.invalid:8123/",fake).origin.equals("https://example.invalid:8123"));
+        for(String url:new String[]{"http://example.invalid","https://user@example.invalid","https://example.invalid/api","https://example.invalid?x=1","https://example.invalid#x"}){
+            try{new HaCredentials(url,fake);throw new AssertionError();}catch(IllegalArgumentException expected){}
+        }
+        try{new HaCredentials("https://example.invalid",fake+"\r\n");throw new AssertionError();}catch(IllegalArgumentException expected){}
+        System.out.println("DoorList and security model tests passed");
     }
 }

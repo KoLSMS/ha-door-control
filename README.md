@@ -1,20 +1,21 @@
 # HA Door Control
 
-Unofficial open-source Android door control client for Home Assistant. No ads, tracking, or developer-operated cloud services.
+Unofficial open-source Android client for Home Assistant doors and locks. No ads, tracking, or developer-operated cloud services.
 
-## 0.1.0-alpha.1 — offline technical preview
+## 0.1.0-alpha.2 — read-only Home Assistant preview
 
-This preview deliberately has **no Home Assistant connection, network permission, or real door command**. It supports creating, editing, removing, and sorting simulated profiles, with local demo persistence and confirmation dialogs. English and German translations are provided.
+This preview connects directly to a user-configured HTTPS Home Assistant origin using a long-lived access token. It reads snapshots on foreground entry or manual refresh, with no background polling. Select supported entities via a searchable picker and optionally link door contact, lock and availability sensors. Profiles and credentials are encrypted together using AES-256-GCM and Android Keystore. The offline demo has a separate local store and never accesses Home Assistant.
 
-The original private app is not replaced. This project has a distinct application ID. Real device connection and biometric enforcement will be implemented and reviewed before any live-operation release.
+**No real door commands are implemented in this version.** Biometric authentication is planned, not active. The app does not control any physical device yet. The initial snapshot reads `GET /api/states`, filters supported domains in memory, and never logs credentials or entity data. Use a valid HTTPS certificate, direct base address and preferably a dedicated non-admin HA account; HA tokens are not limited to configured doors.
 
 ## Build
 
-Open the project in Android Studio with JDK 17, Android SDK 35 and Gradle 8.13. Alternatively, with Gradle 8.13 installed, run `gradle :app:assembleDebug`. A Gradle wrapper is not yet included; add a verified wrapper before CI release automation. Android 11+ is required. Target API 35 is temporary for this GitHub-only preview; reevaluate API 36 before the next release.
+Open the project in Android Studio with JDK 17, Android SDK 35 and Gradle 8.13. Alternatively, with Gradle 8.13 installed, run `gradle :app:assembleDebug`. Android 11+ is required. Target API 35 is temporary for GitHub-only previews. A verified Gradle wrapper is planned.
+
+Run `scripts/test-model.sh` with a full JDK for model and URL validation tests. Alpha APKs are debug-signed; uninstall may be required between previews and prior to the first permanent project-signed release. This removes saved profiles.
 
 ## Roadmap
 
-* Alpha 2: HTTPS-only connection, Android Keystore encrypted credentials, read-only entity discovery and status snapshots.
 * Alpha 3: allowlisted fixed HA actions with per-door authorization, biometric enforcement and failure handling.
 * Beta: compatibility, accessibility, light theme, custom icons and independent security tests.
 * Stable: documented signed APK releases, maintenance and security policy.
@@ -22,7 +23,3 @@ Open the project in Android Studio with JDK 17, Android SDK 35 and Gradle 8.13. 
 No real credentials, entity IDs, device logs, signing files or APK signing passwords may be committed. Use an isolated new signing key, never the existing private app key. Keep demo and real paths isolated.
 
 Licensed under Apache-2.0. Not affiliated with or endorsed by Home Assistant or the Open Home Foundation.
-
-## Model tests
-
-Run `scripts/test-model.sh` with a full JDK. The model tests cover unique IDs, editing, reordering, deletion and invalid names. The APK supplied for this offline preview is an independently signed disposable test APK, not a production release; uninstall it before installing a future build signed with the final project key.
