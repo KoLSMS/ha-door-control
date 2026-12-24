@@ -34,6 +34,8 @@ Choose individual access icons, dark/light/system appearance and compact cards. 
 
 See [CHANGELOG.md](CHANGELOG.md) for all version notes. Add new release notes to the top of that file under a version heading (`## VERSION`). Use `python3 scripts/release-notes.py VERSION` to extract the matching release notes for GitHub.
 
+Signed binary archives use the single [`signed-assets`](https://github.com/KoLSMS/ha-door-control/tree/signed-assets) branch. Each release adds an immutable commit on that branch, with the signed APK and checksum only. The release workflow checks out the exact asset commit SHA, not the floating branch name. Do not create per-version asset branches; the distinct GitHub release tags and their downloadable assets remain unchanged. Never store signing keys or passwords in this archive.
+
 ## Security and privacy
 
 Live profiles and the token are encrypted with Android Keystore and AES-256-GCM. Direct HTTPS and normal Android certificate validation are required. No redirects, no tracking, no logs of tokens or entity data. Commands are fixed allowlisted services with exact entity targets, preflight checks, foreground/unlocked-phone checks and a duplicate-action guard. Authentication can be required individually. Prefer a separate non-admin HA account; tokens can have wider rights than the configured doors. See [SECURITY.md](SECURITY.md).

@@ -1,0 +1,50 @@
+name: Consolidate historical signed APK branches
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/consolidate-assets.yml']
+permissions:
+  contents: read
+jobs:
+  archive:
+    if: github.repository == 'KoLSMS/ha-door-control' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify the archive and remove only redundant references
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive='36825dff272869f6dc08e4fac7f7b8a7c2816fb5'
+          git fetch origin signed-assets
+          test "$(git rev-parse refs/remotes/origin/signed-assets)" = "$archive"
+          leases=()
+          deletes=()
+          while read -r sha name; do
+            ref="refs/heads/$name"
+            current="$(git ls-remote --heads origin "$ref" | cut -f1)"
+            if [ -z "$current" ]; then continue; fi
+            test "$current" = "$sha"
+            git merge-base --is-ancestor "$sha" "$archive"
+            leases+=("--force-with-lease=$ref:$sha")
+            deletes+=(":$ref")
+          done <<'BRANCHES'
+          58a5b34908b2dcc2e52944d2cff3647cbe893b85 release-assets/v0.1.0-alpha.3
+          4856c555859b68de62aa9b6c7b12af37a419b3a5 release-assets/v0.1.0-alpha.4
+          9472a52cdca9acc6afc6b054ce311e16cd757d16 release-assets/v0.1.0-alpha.5
+          a2b3b21ad3b3e71b0d4cd0e2a060c7551fbd5370 release-assets/v0.1.0-alpha.6
+          29b25bc711790039356ead9b1c20f4250f50af18 release-assets/v0.1.0-alpha.7
+          1ac012cf0e6e992d66d4835489b3e8c1ad3202ec release-assets/v1.0.0
+          3afd8488815ea9980bd855c255087922139bd9a8 release-assets/v1.1.0
+          e778188e36959030b6098df56f3dd4d742c5bb91 release-assets/v1.2.0
+          5d5b4bcb32caba8661d0fd0a8873f758120de734 release-assets/v1.2.1
+          359b54d19136d10570c0a6c643a8943b88f783c0 release-assets/v1.3.0
+          BRANCHES
+          if [ "${#deletes[@]}" -gt 0 ]; then
+            git push --atomic "${leases[@]}" origin "${deletes[@]}"
+          fi
+          git ls-remote --heads origin
