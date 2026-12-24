@@ -2,50 +2,119 @@
 
 ![HA Door Control logo](docs/logo.png)
 
-Unofficial open-source Android client for Home Assistant doors, gates and smart locks. No ads, tracking, or developer-operated cloud services.
+A free, unofficial, open-source Android app for controlling doors, gates, garage doors and smart locks through Home Assistant.
+
+**No ads. No tracking. No developer-operated cloud services.**
+
+[Download the latest stable APK](https://github.com/KoLSMS/ha-door-control/releases/latest) · [All releases](https://github.com/KoLSMS/ha-door-control/releases) · [Setup guide](docs/SETUP.md) · [Privacy policy](docs/PRIVACY.md)
+
+## Download and compatibility
+
+| Release channel | Download |
+| --- | --- |
+| Stable | [Version 1.6.1](https://github.com/KoLSMS/ha-door-control/releases/tag/v1.6.1) |
+| Release candidate | [Version 2.0.0-rc.1](https://github.com/KoLSMS/ha-door-control/releases/tag/v2.0.0-rc.1) |
+
+- **Android:** Android 11 (API 30) or newer. The 2.0.0 release candidate targets Android 16 (API 36).
+- **Languages:** English and German. The app automatically follows Android's preferred supported language and uses English as its default fallback. Names supplied by the user or Home Assistant are not translated.
+- **Home Assistant:** A reachable HTTPS server and a long-lived access token are required.
+- **Updates:** Install the new project-signed APK over the previous version to keep your saved configuration. You do not need to uninstall it. A release candidate has a higher version code than the preceding stable release and cannot normally be downgraded in place.
+
+Official APKs and SHA-256 checksums are available on GitHub Releases. The stable channel remains the recommended download. Release candidates are available separately for testing. The app is currently distributed through GitHub, not Google Play or F-Droid.
 
 ## Features
 
-Connect to your Home Assistant HTTPS base address using a long-lived access token. The connection form includes a direct link to your entered server’s profile security page to create a token, without sending any credentials through the link. In Settings (gear icon) → Manage access points, add, edit, delete or reorder access points from the searchable entity picker, optionally link a contact, lock and availability sensor, and configure confirmation and device authentication per access point.
+### Access management
 
-* ESPHome / button: press
-* Smart lock: open latch (where supported), unlock, lock — distinct commands
-* Relay / switch: turn on (configure a safe automatic pulse/reset in HA)
-* Script: run a dedicated door script
-* Cover: open, close and stop where supported
+- Add, edit, delete and reorder any number of access points.
+- Choose individual names and icons; reorder with drag handles or arrow buttons.
+- Search for and select compatible entities directly from Home Assistant.
+- Optionally display door or gate position, lock state and device availability. Unconfigured status fields are hidden.
+- Reverse the interpretation of optional binary sensors when required.
+- Manage multiple named Home Assistant instances with separate encrypted connections and access profiles.
 
-On first launch, the access overview is empty until a Home Assistant connection is configured. Existing access profiles are preserved when updating.
+### Supported devices
 
-The home screen shows status and controls only. Status is fetched on opening, manually refreshing and once after a command. Optional foreground-only live updates use the read-only Home Assistant WebSocket subscription; no recurring polling. If live status is unavailable, manual refresh remains available. The status line and the settings screen also provide a refresh action. Pull down from the top to reveal a mint-green refresh indicator. The previous status remains visible while refreshing; controls are disabled until the new snapshot arrives. Screenshots are allowed in the main views; the connection dialog containing credentials remains protected.
+| Home Assistant entity | Actions |
+| --- | --- |
+| `button` | Press (including ESPHome door openers) |
+| `lock` | Unlock, lock and open the latch where supported |
+| `cover` | Open, close and stop where supported |
+| `switch` | Turn on a dedicated, automatically resetting relay |
+| `script` | Run a dedicated access script |
 
-**Safe operation:** actual physical doors can be operated. Confirm the selected entity and test each access point in your installation before relying on it. Device compatibility varies; comprehensive real-device validation and independent security auditing are not established, particularly for the newly added live status and multiple-instance features. A successful command confirms that HA accepted the request, not the physical door position. No automatic retries; after an ambiguous failure check the real door before trying again.
+Compatibility is based on the capabilities reported by Home Assistant, not the manufacturer of the device. Configure a safe automatic pulse or reset for relay-based openers within Home Assistant itself; the app does not turn the relay back off.
 
-## Further features
+### Status and interface
 
-Choose individual access icons, dark/light/system appearance and compact cards. Keep separate encrypted profiles for named Home Assistant instances and switch between them on the home screen or in Settings. Reverse optional binary sensor states when needed, and enable haptic feedback if desired. In Settings → Backup and restore, export a password-encrypted configuration file or restore it on another device. The backup includes tokens, so keep the file and password private; restoration replaces saved connections and settings only after confirmation. Pin a launcher shortcut to open an access card (never to execute a command). Optionally enable app-icon quick shortcuts in Settings → Home screen. To add a timestamped read-only widget, long-press an empty space on the Android home screen, choose Widgets → HA Door Control and select an access. Tap the widget to open the corresponding access in the app. Widgets use only existing foreground reads and never poll in the background. The last reported status is not proof of the current physical state. Use connection diagnostics and a manual GitHub update check.
+- A clean access overview with neutral action buttons and status information.
+- Refresh when opening the app, by pulling down, via the status line or from Settings. A fresh status is also requested after a completed command.
+- An optional foreground-only, read-only WebSocket subscription for live status changes. No recurring status polling.
+- Light, dark and system appearance, compact cards, semantic status colors and optional haptic feedback.
+- The 2.0.0 release candidate improves accessibility of headings, settings and the refresh action, and clears potentially stale states following an interrupted command.
 
-[Setup guide and device capability matrix](docs/SETUP.md) · [Privacy / Datenschutz](docs/PRIVACY.md)
+### Home screen integration
 
-## Download
+- **Compact widget:** A resizable, read-only 2 × 1 target widget displaying the selected access, its last reported status and timestamp.
+- **Pinned shortcuts:** Open a specific access card from the Android home screen.
+- **App icon shortcuts:** Optionally display up to four accesses from the active Home Assistant instance when long-pressing the app icon.
 
-[Download the latest signed APK from GitHub Releases](https://github.com/KoLSMS/ha-door-control/releases/latest). Android 11 or newer. Updates retain your configuration when installed over a previous version signed with the same project key.
+Widgets and shortcuts never send door commands directly. Widgets use available app status snapshots rather than background polling. Tap a widget to open its access in the app. The Android launcher may display selected access names and cached status information to anyone who can see the home screen.
 
-## Releases
+### Backup and maintenance
 
-See [CHANGELOG.md](CHANGELOG.md) for all version notes. Add new release notes to the top of that file under a version heading (`## VERSION`). Use `python3 scripts/release-notes.py VERSION` to extract the matching release notes for GitHub.
+- Manually export and restore a password-encrypted configuration backup, including connections, access tokens, access profiles and app preferences.
+- Local diagnostics with predefined error categories and timestamps, without raw sensitive logs.
+- Manually check for new GitHub releases from Settings.
 
-Signed binary archives use the single [`signed-assets`](https://github.com/KoLSMS/ha-door-control/tree/signed-assets) branch. Each release adds an immutable commit on that branch, with the signed APK and checksum only. The release workflow checks out the exact asset commit SHA, not the floating branch name. Do not create per-version asset branches; the distinct GitHub release tags and their downloadable assets remain unchanged. Never store signing keys or passwords in this archive.
+## Getting started
+
+1. Download and install the [signed APK](https://github.com/KoLSMS/ha-door-control/releases/latest).
+2. Open the app and configure your **Home Assistant connection** using the server's HTTPS base address and a long-lived access token. The form provides a direct link to your server's profile security page to create a token.
+3. Check and save the connection.
+4. Open **Settings → Manage access points** and add your first door, gate or smart lock. Select its device type and command entity, then optionally configure status entities and safety preferences.
+5. Check the displayed status and test each access deliberately while present at the device.
+
+No example doors or simulated devices are preconfigured. See the [setup guide](docs/SETUP.md) for additional information.
 
 ## Security and privacy
 
-Live profiles and the token are encrypted with Android Keystore and AES-256-GCM. Direct HTTPS and normal Android certificate validation are required. No redirects, no tracking, no logs of tokens or entity data. Commands are fixed allowlisted services with exact entity targets, preflight checks, foreground/unlocked-phone checks and a duplicate-action guard. Authentication can be required individually. Prefer a separate non-admin HA account; tokens can have wider rights than the configured doors. See [SECURITY.md](SECURITY.md).
+HA Door Control is designed to communicate directly with your Home Assistant instance over HTTPS. It does not need a developer account or a separate backend.
 
-## Build
+- Connections, access profiles and tokens are encrypted on-device using Android Keystore and AES-256-GCM.
+- Each access can require confirmation, device authentication (biometrics or screen lock), or both.
+- Actions use predefined Home Assistant services and exact entity targets, with capability, availability and foreground checks. Commands are not automatically retried.
+- The 2.0.0 release candidate adds a further authorization check after connection setup and immediately before writing the command body.
+- The credential form is protected from screenshots. The main views can be captured.
+- Configuration backups use AES-256-GCM and PBKDF2-HMAC-SHA256 with a user-selected password. Backups contain tokens and must be kept private. Restoring replaces the existing configuration only after explicit confirmation.
+- The optional manual update check contacts GitHub without sending Home Assistant credentials. Diagnostics are stored locally unless you explicitly export them.
 
-Android 11+; JDK 17, Android SDK 35, Gradle 8.13. Open in Android Studio or use `gradle :app:assembleRelease`. Run `scripts/test-model.sh` for model and action-policy tests. The public release APK is non-debuggable and signed with the project's dedicated signing key. CI also compiles the source independently using the Android SDK and JDK (without Maven dependencies) and verifies the published APK; the public signed asset is built separately using the documented local Android toolchain. Private signing material is never included here.
+**Physical access safety:** A successful Home Assistant command acknowledgement is not proof that a door has opened, closed or locked. After an interrupted or ambiguous command, check the actual access before trying again. Test each configured device and use appropriate confirmation and authentication settings. Prefer a separate non-admin Home Assistant account where possible. Compatibility across all devices and independent security auditing are not established.
 
-The two earliest historical builds used temporary signatures. If Android reports a signing mismatch when upgrading from one of those builds, uninstall that old build first; this removes its local data. All project-signed updates retain the existing configuration.
+Read the [privacy policy](docs/PRIVACY.md) and [security policy](SECURITY.md) for more information.
 
-No real credentials, entity IDs, device logs, signing files or APK signing passwords may be committed.
+## Building and contributing
 
-Licensed under Apache-2.0. Not affiliated with or endorsed by Home Assistant or the Open Home Foundation.
+The app is written in Java using the Android SDK, with no external runtime dependencies.
+
+- JDK 17 and a compatible Gradle installation (Gradle 8.13 for the configured Android Gradle Plugin).
+- Install the Android SDK platform matching the source branch: API 35 for the current stable source and API 36 for the 2.0.0 development source.
+- Open the project in Android Studio or build it using `gradle :app:assembleRelease`.
+- Run the model and security regression suite with `bash scripts/test-model.sh`.
+- Run the independent Android SDK build with `bash scripts/verify-android-source.sh` (requires the configured SDK and build-tools).
+
+GitHub Actions runs automated tests and independently compiles the source. Published APKs are non-debuggable and signed separately using the project's dedicated signing key. Release workflows verify their certificate, version and SHA-256 checksum before publication. Signing keys and passwords are never committed. Reproducible-build support for possible future F-Droid distribution is being evaluated.
+
+Feedback, feature requests and bug reports are welcome through [GitHub Issues](https://github.com/KoLSMS/ha-door-control/issues). Do not include real tokens, private server addresses, sensitive entity IDs, raw device logs, signing material or personal screenshots in public reports.
+
+## Releases and version history
+
+See [CHANGELOG.md](CHANGELOG.md) for the consolidated version history and [GitHub Releases](https://github.com/KoLSMS/ha-door-control/releases) for downloads.
+
+Release notes are maintained in one changelog; signed APKs and checksums are archived through immutable commits on the existing `signed-assets` branch. Release workflows reference the exact signed asset commit instead of creating per-version asset branches.
+
+## License
+
+[Apache License 2.0](LICENSE).
+
+HA Door Control is an independent project. It is not affiliated with or endorsed by Home Assistant or the Open Home Foundation.
