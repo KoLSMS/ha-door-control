@@ -181,4 +181,20 @@
     <string name="backup_restore_question">%1$d Instanzen und %2$d Zugänge wiederherstellen? Alle bisherigen Verbindungen, Zugänge und App-Einstellungen werden ersetzt, einschließlich Sicherheitsabfragen und Authentifizierung.</string>
     <string name="backup_restored">Sicherung wiederhergestellt.</string>
     <string name="backup_partial">Verbindungen wiederhergestellt, aber App-Einstellungen konnten nicht vollständig gespeichert werden.</string>
+    <string name="section_launcher">Startbildschirm</string>
+    <string name="widget_label">Zugangs-Widget</string>
+    <string name="widget_description">Zuletzt gemeldeter Zugangsstatus; öffnet die App ohne Befehl.</string>
+    <string name="widget_choose">Zugang für Widget auswählen</string>
+    <string name="widget_privacy">Dein Startbildschirm zeigt den Namen und zuletzt bekannten Zustand des gewählten Zugangs. Auch andere Personen könnten diese Angaben sehen. Tippen öffnet nur die App.</string>
+    <string name="widget_no_access">Noch keine Zugänge eingerichtet. Richte zuerst einen Zugang in HA Door Control ein.</string>
+    <string name="widget_no_status">Noch kein aktueller Status</string>
+    <string name="widget_unconfigured">Zugang in den Widget-Einstellungen wählen</string>
+    <string name="widget_open">App öffnen</string>
+    <string name="widget_last">Zuletzt gemeldet: %1$s</string>
+    <string name="widget_position">Tür/Tor: %1$s</string>
+    <string name="widget_lock">Schloss: %1$s</string>
+    <string name="widget_instructions">Halte eine freie Stelle auf deinem Android-Startbildschirm gedrückt, wähle Widgets → HA Door Control und einen Zugang. Das Widget zeigt den zuletzt gemeldeten Status mit Uhrzeit. Tippen öffnet den passenden Zugang und aktualisiert ihn in der App. Keine Hintergrundabfragen und keine direkten Türaktionen.</string>
+    <string name="quick_shortcuts">App-Symbol-Schnellzugriffe</string>
+    <string name="quick_shortcuts_help">Halte das App-Symbol gedrückt, um bis zu vier Zugänge der aktiven Instanz anzuzeigen. Der Android-Launcher sieht diese Namen. Jeder Schnellzugriff öffnet nur die App. Einzeln angeheftete Verknüpfungen bleiben bestehen, bis du sie vom Startbildschirm entfernst.</string>
+    <string name="shortcut_missing">Dieser Zugang ist nicht mehr eingerichtet.</string>
 </resources>

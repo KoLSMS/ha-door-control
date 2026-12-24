@@ -21,6 +21,23 @@ public final class DoorListTest {
         ServerProfiles two=named.add(new HaCredentials("https://two.invalid","abcdefghijklmnopqrstuvwxyz1234567890"),"Office");
         check(two.displayName().equals("Office")&&two.select(named.credentials.origin).displayName().equals("Home"));
         check(two.removeActive().displayName().equals("Home")&&two.withDoors(new DoorList()).displayName().equals("Office"));
+        DoorList widgetDoors=new DoorList();widgetDoors.add(reversed);
+        ServerProfiles widgetSession=two.withDoors(widgetDoors);
+        AccessTarget target=AccessTarget.resolve(widgetSession,reversed.id);
+        check(target!=null&&target.server.credentials.origin.equals(two.credentials.origin)&&target.door.id.equals(reversed.id));
+        check(AccessTarget.resolve(widgetSession.select(named.credentials.origin),reversed.id)!=null);
+        check(AccessTarget.resolve(widgetSession,"not-present")==null&&AccessTarget.resolve(widgetSession,null)==null);
+        ServerProfiles duplicate=new ServerProfiles(two.credentials,widgetDoors,two.name,java.util.Collections.singletonList(named.withDoors(widgetDoors)));
+        check(AccessTarget.resolve(duplicate,reversed.id)==null);
+        WidgetSnapshot widgetState=WidgetSnapshot.from(reversed,java.util.Arrays.asList(
+            new HaEntity("button.test","","unknown"),new HaEntity("binary_sensor.test","","on"),new HaEntity("binary_sensor.online","","off")));
+        check(widgetState.availability==AccessStatus.AVAILABLE&&widgetState.position==AccessStatus.CLOSED&&widgetState.lock==null);
+        WidgetSnapshot unknownWidget=WidgetSnapshot.from(reversed,java.util.Collections.emptyList());
+        check(unknownWidget.availability==AccessStatus.UNKNOWN&&unknownWidget.position==null);
+        WidgetSnapshot offlineWidget=WidgetSnapshot.from(reversed,java.util.Arrays.asList(new HaEntity("button.test","","unknown"),new HaEntity("binary_sensor.online","","on")));
+        check(offlineWidget.availability==AccessStatus.UNAVAILABLE&&offlineWidget.position==null);
+        check(WidgetSnapshot.affected(reversed,java.util.Collections.singleton("binary_sensor.online")));
+        check(!WidgetSnapshot.affected(reversed,java.util.Collections.singleton("binary_sensor.other")));
         char[] backupPass="test-password-for-fixture-only".toCharArray();
         DoorList backupDoors=new DoorList();backupDoors.add(reversed);
         BackupConfig originalBackup=new BackupConfig(two.withDoors(backupDoors),"system",true,true,true);

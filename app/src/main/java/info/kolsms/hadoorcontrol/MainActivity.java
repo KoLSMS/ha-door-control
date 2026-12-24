@@ -67,16 +67,24 @@ public final class MainActivity extends Activity {
         super.onCreate(b);
         // Main views are intentionally screenshot-friendly; credentials are protected separately.
         if(SecureStore.exists(this))try{session=SecureStore.load(this);}catch(Exception e){log(DiagnosticHistory.Code.STORAGE_ERROR);connectionStatus=getString(R.string.storage_error);}
-        if(session!=null&&"info.kolsms.hadoorcontrol.SHOW_ACCESS".equals(getIntent().getAction())){
-            String id=getIntent().getStringExtra("access");
-            for(ServerProfiles server:session.all())for(DoorProfile door:server.doors.all())if(door.id.equals(id)){
-                try{ServerProfiles next=session.select(server.credentials.origin);SecureStore.save(this,next);session=next;focusedDoor=id;}catch(Exception ignored){}
-            }
+        boolean navigation=AccessNavigation.SHOW.equals(getIntent().getAction());
+        if(navigation){
+            AccessTarget target=AccessTarget.resolve(session,getIntent().getStringExtra("access"));
+            if(target==null)toast(R.string.shortcut_missing);
+            else try{
+                if(!session.credentials.origin.equals(target.server.credentials.origin)){
+                    ServerProfiles next=session.select(target.server.credentials.origin);SecureStore.save(this,next);session=next;
+                }
+                focusedDoor=target.door.id;
+            }catch(Exception e){log(DiagnosticHistory.Code.STORAGE_ERROR);toast(R.string.storage_error);}
+            // Do not reprocess a previously consumed shortcut when rotating or changing theme.
+            setIntent(new android.content.Intent(this,MainActivity.class).setAction(android.content.Intent.ACTION_MAIN));
         }
+        updateLauncherEntries();
         // Retire only old simulation preferences; the encrypted real configuration is separate.
         getPreferences(MODE_PRIVATE).edit().remove("demo_selected").remove("demo_profiles").remove("live_mode").apply();
         pull=new PullRefresh(dp(12),dp(64));
-        if(b!=null&&focusedDoor.isEmpty())try{page=Page.valueOf(b.getString("page","HOME"));}catch(IllegalArgumentException ignored){}
+        if(b!=null&&!navigation&&focusedDoor.isEmpty())try{page=Page.valueOf(b.getString("page","HOME"));}catch(IllegalArgumentException ignored){}
         if(page==Page.MANAGE&&session==null)page=Page.SETTINGS;
         scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
         content=column();scroll.addView(content);
@@ -96,6 +104,10 @@ public final class MainActivity extends Activity {
             indicatorParams.topMargin=in.top+dp(8);refreshIndicator.setLayoutParams(indicatorParams);return i;
         });
         render();updateBackNavigation();
+    }
+    @Override protected void onNewIntent(android.content.Intent intent){
+        super.onNewIntent(intent);
+        if(AccessNavigation.SHOW.equals(intent.getAction())){setIntent(intent);recreate();}
     }
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putString("page",page.name());}
     @Override protected void onStart(){super.onStart();visible=true;if(connectionForm==null)refresh();}
@@ -141,10 +153,14 @@ public final class MainActivity extends Activity {
     private DoorList current(){return session==null?new DoorList():session.doors;}
     private boolean commitDoors(DoorList updated){
         if(session==null)return false;
-        try{ServerProfiles next=session.withDoors(updated);SecureStore.save(this,next);session=next;stopLive();startLive();return true;}
+        try{ServerProfiles next=session.withDoors(updated);SecureStore.save(this,next);session=next;catalogChanged();stopLive();startLive();return true;}
         catch(Exception e){log(DiagnosticHistory.Code.STORAGE_ERROR);toast(R.string.storage_error);return false;}
     }
-    private void resetConnectionView(){focusedDoor="";
+    private boolean quickShortcutsEnabled(){return getPreferences(MODE_PRIVATE).getBoolean("quick_shortcuts",false);}
+    private void updateLauncherEntries(){LauncherShortcuts.refresh(this,session,quickShortcutsEnabled());}
+    private void catalogChanged(){DoorWidgetProvider.catalogChanged(this,session);updateLauncherEntries();}
+    private void widgetSnapshot(boolean valid,Set<String> changed){if(visible&&resumed)DoorWidgetProvider.foregroundSnapshot(this,session,entities,changed,valid);}
+    private void resetConnectionView(){focusedDoor="";updateLauncherEntries();
         stopLive();generation++;busy=false;refreshing=false;pull.cancel();hideRefreshIndicator();
         actionStatus="";entities=Collections.emptyList();connectionStatus="";showPage(Page.HOME);
     }
@@ -247,10 +263,24 @@ public final class MainActivity extends Activity {
             getPreferences(MODE_PRIVATE).edit().putBoolean("haptic",!hapticEnabled()).apply();render();
         });
         settingsRow(R.string.backup,"",!busy,this::backupMenu);
+        section(R.string.section_launcher);
+        settingsRow(R.string.widget_label,"",true,this::widgetInfo);
+        settingsRow(R.string.quick_shortcuts,getString(quickShortcutsEnabled()?R.string.enabled:R.string.disabled),!busy,this::quickShortcutSettings);
         section(R.string.section_support);
         settingsRow(R.string.diagnostics,"",!busy,this::diagnostics);
         settingsRow(R.string.updates,"GitHub",!busy,this::checkUpdate);
         settingsRow(R.string.about,versionLabel(),true,()->showPage(Page.ABOUT));
+    }
+    private void widgetInfo(){
+        dialogBuilder().setTitle(R.string.widget_label).setMessage(R.string.widget_instructions).setPositiveButton(android.R.string.ok,null).show();
+    }
+    private void quickShortcutSettings(){
+        if(busy)return;
+        LinearLayout l=form();l.addView(text(getString(R.string.quick_shortcuts_help),14,MUTED,false));gap(l,8);
+        CheckBox enable=new CheckBox(this);enable.setText(R.string.quick_shortcuts);enable.setChecked(quickShortcutsEnabled());l.addView(enable);
+        dialogBuilder().setTitle(R.string.quick_shortcuts).setView(wrap(l)).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.save,(d,w)->{
+            if(busy)return;getPreferences(MODE_PRIVATE).edit().putBoolean("quick_shortcuts",enable.isChecked()).apply();updateLauncherEntries();render();
+        }).show();
     }
     private void renderManage(){
         header(R.string.manage_accesses,false);
@@ -325,17 +355,8 @@ public final class MainActivity extends Activity {
         try{return getString(R.string.version_format,getPackageManager().getPackageInfo(getPackageName(),0).versionName);}
         catch(android.content.pm.PackageManager.NameNotFoundException e){return getString(R.string.app_name);}
     }
-    private int profileIcon(DoorProfile p){
-        return iconFor(p.icon,p.type);
-    }
-    private int iconFor(DoorProfile.Icon icon,DoorProfile.Type type){
-        switch(icon){
-            case DOOR:return R.drawable.door;case APARTMENT:return R.drawable.apartment;
-            case GARAGE:return R.drawable.ic_garage;case GATE:return R.drawable.ic_gate;
-            case LOCK:return R.drawable.ic_lock;case KEY:return R.drawable.ic_key;
-            default:return type==DoorProfile.Type.LOCK?R.drawable.apartment:type==DoorProfile.Type.COVER?R.drawable.ic_garage:R.drawable.door;
-        }
-    }
+    private int profileIcon(DoorProfile p){return AccessIcons.icon(p);}
+    private int iconFor(DoorProfile.Icon icon,DoorProfile.Type type){return AccessIcons.icon(icon,type);}
     private void openUrl(String address){
         try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(address)));}
         catch(android.content.ActivityNotFoundException|SecurityException e){toast(R.string.browser_unavailable);}
@@ -358,7 +379,7 @@ public final class MainActivity extends Activity {
         AlertDialog d=dialogBuilder().setTitle(R.string.rename_server).setView(wrap(l)).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.save,null).create();d.show();
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             if(busy||session!=original){d.dismiss();return;}
-            try{ServerProfiles next=session.withName(name.getText().toString());SecureStore.save(this,next);session=next;d.dismiss();render();}
+            try{ServerProfiles next=session.withName(name.getText().toString());SecureStore.save(this,next);session=next;catalogChanged();d.dismiss();render();}
             catch(IllegalArgumentException ex){name.setError(getString(R.string.server_name_invalid));}
             catch(Exception ex){log(DiagnosticHistory.Code.STORAGE_ERROR);toast(R.string.storage_error);}
         });
@@ -509,8 +530,8 @@ public final class MainActivity extends Activity {
                     // Authenticate/decode and explicitly confirm before touching the local configuration.
                     SecureStore.save(this,config.session);session=config.session;
                     boolean saved=getPreferences(MODE_PRIVATE).edit().putString("theme",config.theme).putBoolean("compact",config.compact)
-                        .putBoolean("live_status",config.live).putBoolean("haptic",config.haptic).commit();
-                    resetConnectionView();toast(saved?R.string.backup_restored:R.string.backup_partial);recreate();
+                        .putBoolean("live_status",config.live).putBoolean("haptic",config.haptic).putBoolean("quick_shortcuts",false).commit();
+                    catalogChanged();resetConnectionView();toast(saved?R.string.backup_restored:R.string.backup_partial);recreate();
                 }catch(Exception ex){log(DiagnosticHistory.Code.STORAGE_ERROR);toast(R.string.storage_error);}
             }).create();
         backupDialog=d;d.setOnDismissListener(x->{if(backupDialog==d)backupDialog=null;});d.show();
@@ -532,9 +553,9 @@ public final class MainActivity extends Activity {
     private void pinShortcut(DoorProfile p){
         android.content.pm.ShortcutManager manager=getSystemService(android.content.pm.ShortcutManager.class);
         if(manager==null||!manager.isRequestPinShortcutSupported()){toast(R.string.shortcut_unavailable);return;}
-        android.content.Intent intent=new android.content.Intent(this,MainActivity.class).setAction("info.kolsms.hadoorcontrol.SHOW_ACCESS").putExtra("access",p.id);
-        try{manager.requestPinShortcut(new android.content.pm.ShortcutInfo.Builder(this,p.id).setShortLabel(p.name.length()>40?p.name.substring(0,40):p.name).setIcon(android.graphics.drawable.Icon.createWithResource(this,R.mipmap.ic_launcher)).setIntent(intent).build(),null);}
-        catch(RuntimeException e){toast(R.string.shortcut_unavailable);}
+        try{
+            if(AccessTarget.resolve(session,p.id)==null||!manager.requestPinShortcut(LauncherShortcuts.info(this,p,p.id,0),null))toast(R.string.shortcut_unavailable);
+        }catch(RuntimeException e){toast(R.string.shortcut_unavailable);}
     }
     private boolean liveEnabled(){return getPreferences(MODE_PRIVATE).getBoolean("live_status",false);}
     private void stopLive(){
@@ -574,7 +595,7 @@ public final class MainActivity extends Activity {
             live=null;
             entities=Collections.emptyList();
             liveConnected=false;connectionStatus=getString(R.string.live_disconnected);
-            log(DiagnosticHistory.Code.LIVE_LOST);scheduleReconnect();
+            log(DiagnosticHistory.Code.LIVE_LOST);scheduleReconnect();widgetSnapshot(false,null);
             updateConnectionLine();updateLiveRows(null);return;
         }
         Set<String> changed=new HashSet<>();
@@ -592,8 +613,8 @@ public final class MainActivity extends Activity {
             }
             entities=new ArrayList<>(next.values());
         }
-        if(batch.snapshot!=null)updateLiveRows(null);
-        else if(!changed.isEmpty())updateLiveRows(changed);
+        if(batch.snapshot!=null){widgetSnapshot(true,null);updateLiveRows(null);}
+        else if(!changed.isEmpty()){widgetSnapshot(true,changed);updateLiveRows(changed);}
     }
     private static boolean sameDisplayedState(HaEntity a,HaEntity b){
         return a==b||(a!=null&&b!=null&&Objects.equals(a.state,b.state)&&a.features==b.features);
@@ -771,7 +792,7 @@ public final class MainActivity extends Activity {
         // Capture the exact authorized profile and credentials, never a later selection.
         final HaCredentials creds=session.credentials;
         final int g=++generation;
-        stopLive();commandPending=true;busy=true;actionStatus=getString(R.string.action_running);render();
+        stopLive();widgetSnapshot(false,null);commandPending=true;busy=true;actionStatus=getString(R.string.action_running);render();
         try{
             worker.execute(()->{
                 String message;
@@ -831,7 +852,7 @@ public final class MainActivity extends Activity {
                 // Make quick responses perceptible without sending additional requests.
                 refreshIndicator.postDelayed(()->{
                     if(g!=generation||!visible||isFinishing()||isDestroyed())return;
-                    busy=false;refreshing=false;entities=data;connectionStatus=status;hideRefreshIndicator();render();startLive();
+                    busy=false;refreshing=false;entities=data;connectionStatus=status;widgetSnapshot(!data.isEmpty(),null);hideRefreshIndicator();render();startLive();
                 },Math.max(0,400-(SystemClock.elapsedRealtime()-started)));
             });
         });
@@ -952,13 +973,13 @@ public final class MainActivity extends Activity {
                     busy=false;String msg=fail;
                     if(msg==null)try{SecureStore.save(this,next);session=next;}catch(Exception e){log(DiagnosticHistory.Code.STORAGE_ERROR);msg=getString(R.string.storage_error);}
                     if(msg!=null){feedback.setText(msg);createToken.setEnabled(true);dialog.setCancelable(true);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);if(dialog.getButton(AlertDialog.BUTTON_NEUTRAL)!=null)dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(true);return;}
-                    token.setText("");entities=data;connectionStatus=getString(R.string.connected,DateFormat.getTimeInstance().format(new Date()));dialog.dismiss();render();startLive();
+                    token.setText("");entities=data;connectionStatus=getString(R.string.connected,DateFormat.getTimeInstance().format(new Date()));catalogChanged();widgetSnapshot(true,null);dialog.dismiss();render();startLive();
                 });
             });
         });
     }
     private void forgetDialog(){dialogBuilder().setMessage(R.string.forget_question).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.forget,(d,w)->{
-        try{ServerProfiles next=session==null?null:session.removeActive();if(next==null)SecureStore.clear(this);else SecureStore.save(this,next);session=next;resetConnectionView();if(session!=null)refresh();}catch(Exception e){log(DiagnosticHistory.Code.STORAGE_ERROR);toast(R.string.storage_error);}
+        try{ServerProfiles next=session==null?null:session.removeActive();if(next==null)SecureStore.clear(this);else SecureStore.save(this,next);session=next;catalogChanged();resetConnectionView();if(session!=null)refresh();}catch(Exception e){log(DiagnosticHistory.Code.STORAGE_ERROR);toast(R.string.storage_error);}
     }).show();}
     private final class EntityPicker{
         String id;String domain;final Button button;final boolean optional;Runnable onSelection=()->{};

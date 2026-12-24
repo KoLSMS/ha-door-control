@@ -2,6 +2,15 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 1.6.0
+
+- Configurable Android home-screen access widget with a timestamped, read-only snapshot of position, lock state or availability. Updates use existing foreground reads and live events; no scheduled polling or background commands.
+- Optional app-icon quick shortcuts for up to four accesses in the active instance. Existing individually pinned shortcuts continue to open the intended access, never execute a command.
+- Navigation resolves a unique opaque access identifier and selects the corresponding instance. Removed or ambiguous access identifiers cannot trigger a command.
+- Widgets and launcher opt-in settings are device-local and not part of portable backups. Launcher-visible names and widget status are disclosed before enabling.
+
+**Deutsch:** Zugangs-Widgets mit zeitlich gekennzeichnetem Zustand, optionale Schnellzugriffe am App-Symbol und sichere Navigation ohne direkte Türbefehle.
+
 ## 1.5.0
 
 - Optional reversed binary sensor interpretation per access. Unknown or unavailable states remain unchanged; the availability preflight uses the same configured interpretation, and confirmation and authentication requirements remain in place.
