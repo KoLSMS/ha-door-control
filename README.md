@@ -32,7 +32,7 @@ Live profiles and the token are encrypted with Android Keystore and AES-256-GCM.
 
 ## Build
 
-Android 11+; JDK 17, Android SDK 35, Gradle 8.13. Open in Android Studio or use `gradle :app:assembleRelease`. Run `scripts/test-model.sh` for model and action-policy tests. The public release APK is non-debuggable and signed with the project's dedicated signing key. CI also compiles the source using Gradle and verifies the published APK; the public signed asset is built separately using the documented local Android toolchain. Private signing material is never included here.
+Android 11+; JDK 17, Android SDK 35, Gradle 8.13. Open in Android Studio or use `gradle :app:assembleRelease`. Run `scripts/test-model.sh` for model and action-policy tests. The public release APK is non-debuggable and signed with the project's dedicated signing key. CI also compiles the source independently using the Android SDK and JDK (without Maven dependencies) and verifies the published APK; the public signed asset is built separately using the documented local Android toolchain. Private signing material is never included here.
 
 The two earliest historical builds used temporary signatures. If Android reports a signing mismatch when upgrading from one of those builds, uninstall that old build first; this removes its local data. All project-signed updates retain the existing configuration.
 

@@ -21,10 +21,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.13'
-          cache-disabled: true
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
@@ -32,13 +28,11 @@ jobs:
           log-accepted-android-sdk-licenses: false
       - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      # Release build type supplies the non-debuggable manifest flag.
-      - name: Test and compile release source
+      - name: Test and independently compile release source
         run: |
           set -euo pipefail
           bash scripts/test-model.sh
-          gradle --no-daemon :app:assembleRelease
-          test -f app/build/outputs/apk/release/app-release-unsigned.apk
+          bash scripts/verify-android-source.sh
       - name: Checkout the separately signed public release asset
         uses: actions/checkout@v4
         with:
