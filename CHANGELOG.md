@@ -2,6 +2,15 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 1.3.2
+
+- Required fields are clearly marked with an asterisk in access setup and new Home Assistant connections. Existing connections can keep their saved token.
+- Optional sensor labels are simplified; a separate sensor information dialog explains the expected states.
+- Access management cards show only the access name and type, without entity IDs. Drag-and-drop and arrow sorting are unchanged.
+- Command handling, security checks and stored configuration remain unchanged.
+
+**Deutsch:** Pflichtfelder mit Sternchen, verständlichere Sensorangaben mit optionalen Hinweisen und aufgeräumte Zugangsverwaltung ohne Entitäts-IDs.
+
 ## 1.3.1
 
 - Harden foreground live status: close sockets off the UI thread, cancel on pause/stop, and ignore callbacks belonging to an older connection or activity.

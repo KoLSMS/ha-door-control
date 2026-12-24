@@ -35,9 +35,9 @@
     <string name="unavailable">Unavailable</string>
     <string name="not_selected">Not selected</string>
     <string name="entity">Device entity</string>
-    <string name="contact">Door/gate contact (on = open)</string>
-    <string name="lock_sensor">Lock state (optional)</string>
-    <string name="availability_sensor">Availability sensor (on = available)</string>
+    <string name="contact">Door/gate contact</string>
+    <string name="lock_sensor">Lock state</string>
+    <string name="availability_sensor">Availability sensor</string>
     <string name="search_entity">Search entities</string>
     <string name="select_entity">Select entity</string>
     <string name="no_entities">No matching entities. Refresh the connection first.</string>
@@ -133,4 +133,8 @@
     <string name="stop_cover">Stop</string>
     <string-array name="access_icons"><item>Automatic</item><item>Door</item><item>Apartment door</item><item>Garage</item><item>Gate</item><item>Lock</item><item>Key</item></string-array>
     <string-array name="themes"><item>Dark</item><item>Light</item><item>System</item></string-array>
+    <string name="required_field_label">%1$s *</string>
+    <string name="required_fields_legend">* Required field</string>
+    <string name="sensor_help_title">Sensor information</string>
+    <string name="sensor_help_body">All three sensors are optional.\n\nDoor/gate contact: on means open, off means closed.\n\nLock state: select a lock entity to display locked or unlocked. Smart locks already use their own lock entity.\n\nAvailability sensor: on means available, off means unavailable. Choose sensors with the corresponding state meaning.</string>
 </resources>

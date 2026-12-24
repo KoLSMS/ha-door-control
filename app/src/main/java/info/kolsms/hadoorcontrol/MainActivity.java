@@ -244,8 +244,8 @@ public final class MainActivity extends Activity {
         for(int i=0;i<list.size();i++){
             DoorProfile p=list.get(i);LinearLayout card=column();card.setPadding(dp(16),dp(14),dp(16),dp(14));card.setBackground(shape(CARD,16));
             LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);
-            LinearLayout names=column();names.addView(text(p.name,18,FG,true));names.addView(text(getString(label(p.type))+" · "+p.entity,13,MUTED,false));
-            head.addView(names,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout names=column();names.addView(text(p.name,18,FG,true));names.addView(text(getString(label(p.type)),13,MUTED,false));
+            LinearLayout.LayoutParams namesSize=new LinearLayout.LayoutParams(0,-2,1);if(list.size()>1)namesSize.rightMargin=dp(12);head.addView(names,namesSize);
             if(list.size()>1){
                 ImageButton drag=iconButton(R.drawable.ic_drag,R.string.drag_access);drag.setEnabled(!busy);
                 drag.setOnLongClickListener(v->!busy&&page==Page.MANAGE&&v.startDragAndDrop(android.content.ClipData.newPlainText("",""),new android.view.View.DragShadowBuilder(card),p.id,0));
@@ -674,7 +674,21 @@ public final class MainActivity extends Activity {
         }return super.dispatchTouchEvent(e);
     }
     private LinearLayout form(){LinearLayout l=column();l.setPadding(dp(22),dp(12),dp(22),dp(12));return l;}
-    private void fieldLabel(LinearLayout l,int label){l.addView(text(getString(label),14,FG,true));}
+    private void fieldLabel(LinearLayout l,int label){fieldLabel(l,label,false);}
+    private void fieldLabel(LinearLayout l,int label,boolean required){
+        l.addView(text(required?getString(R.string.required_field_label,getString(label)):getString(label),14,FG,true));
+    }
+    private void requiredLegend(LinearLayout l){
+        gap(l,8);l.addView(text(getString(R.string.required_fields_legend),12,MUTED,false));
+    }
+    private void sensorHelp(LinearLayout l){
+        Button help=new Button(this,null,android.R.attr.borderlessButtonStyle);
+        help.setText(R.string.sensor_help_title);help.setTextColor(MUTED);help.setAllCaps(false);
+        help.setTextSize(13);help.setMinHeight(dp(48));help.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        help.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(R.string.sensor_help_title)
+            .setMessage(R.string.sensor_help_body).setPositiveButton(android.R.string.ok,null).show());
+        l.addView(help,new LinearLayout.LayoutParams(-1,-2));
+    }
     private ScrollView wrap(LinearLayout l){ScrollView s=new ScrollView(this);s.addView(l);return s;}
     private void connectionDialog(){connectionDialog(false);}
     private void connectionDialog(boolean adding){
@@ -682,15 +696,17 @@ public final class MainActivity extends Activity {
         if(session==null&&SecureStore.exists(this)){
             new AlertDialog.Builder(this).setMessage(R.string.storage_error).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.forget,(d,w)->forgetDialog()).show();return;
         }
-        LinearLayout l=form();fieldLabel(l,R.string.origin);
+        final boolean newConnection=session==null||adding;
+        LinearLayout l=form();fieldLabel(l,R.string.origin,newConnection);
         EditText url=new EditText(this);url.setSingleLine(true);url.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);url.setHint("https://homeassistant.example");l.addView(url);
-        fieldLabel(l,R.string.token);EditText token=new EditText(this);token.setSingleLine(true);token.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        fieldLabel(l,R.string.token,newConnection);EditText token=new EditText(this);token.setSingleLine(true);token.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         token.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);token.setImportantForContentCapture(android.view.View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);token.setSaveEnabled(false);l.addView(token);
         if(session!=null&&!adding){url.setText(session.credentials.origin);url.setEnabled(false);token.setHint(R.string.token_hint);}
         gap(l,6);
         Button createToken=btn(getString(R.string.create_token),false);l.addView(createToken);
         l.addView(text(getString(R.string.token_help),13,MUTED,false));gap(l,8);
         l.addView(text(getString(R.string.privacy_note),13,MUTED,false));l.addView(text(getString(R.string.change_server),13,WARN,false));
+        if(newConnection)requiredLegend(l);
         TextView feedback=text("",14,WARN,false);l.addView(feedback);
         AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(R.string.connection).setView(wrap(l)).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.check_connection,null);
         final boolean[] forgetting={false};
@@ -752,7 +768,7 @@ public final class MainActivity extends Activity {
     private final class EntityPicker{
         String id;String domain;final Button button;final boolean optional;
         EntityPicker(LinearLayout l,int title,String domain,String id,boolean optional){
-            this.domain=domain;this.id=id;this.optional=optional;fieldLabel(l,title);button=btn("",false);l.addView(button);update();button.setOnClickListener(v->choose());
+            this.domain=domain;this.id=id;this.optional=optional;fieldLabel(l,title,!optional);button=btn("",false);l.addView(button);update();button.setOnClickListener(v->choose());
         }
         void update(){HaEntity e=entity(id);button.setText(id.isEmpty()?getString(optional?R.string.not_selected:R.string.select_entity):e==null?id:e.name+"\n"+e.id);}
         void setDomain(String d){if(!domain.equals(d)){domain=d;if(!HaEntity.validId(id,d))id="";update();}}
@@ -777,8 +793,8 @@ public final class MainActivity extends Activity {
     private void editor(DoorProfile existing){
         if(page!=Page.MANAGE||busy||session==null)return;
         if(existing==null&&entities.isEmpty()){toast(R.string.no_entities);return;}
-        LinearLayout l=form();fieldLabel(l,R.string.name);EditText name=new EditText(this);name.setSingleLine(true);if(existing!=null)name.setText(existing.name);l.addView(name);
-        fieldLabel(l,R.string.type);Spinner types=new Spinner(this);DoorProfile.Type[] values=DoorProfile.Type.values();String[] labels=new String[values.length];for(int i=0;i<values.length;i++)labels[i]=getString(label(values[i]));
+        LinearLayout l=form();fieldLabel(l,R.string.name,true);EditText name=new EditText(this);name.setSingleLine(true);if(existing!=null)name.setText(existing.name);l.addView(name);
+        fieldLabel(l,R.string.type,true);Spinner types=new Spinner(this);DoorProfile.Type[] values=DoorProfile.Type.values();String[] labels=new String[values.length];for(int i=0;i<values.length;i++)labels[i]=getString(label(values[i]));
         types.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,labels));if(existing!=null)types.setSelection(existing.type.ordinal());l.addView(types);
         fieldLabel(l,R.string.icon);Spinner icons=new Spinner(this);DoorProfile.Icon[] iconValues=DoorProfile.Icon.values();
         String[] iconNames=getResources().getStringArray(R.array.access_icons);
@@ -789,6 +805,7 @@ public final class MainActivity extends Activity {
         final EntityPicker contact=new EntityPicker(l,R.string.contact,"binary_sensor",existing==null?"":existing.contactEntity,true);
         final EntityPicker lock=new EntityPicker(l,R.string.lock_sensor,"lock",existing==null?"":existing.lockEntity,true);
         final EntityPicker availability=new EntityPicker(l,R.string.availability_sensor,"binary_sensor",existing==null?"":existing.availabilityEntity,true);
+        sensorHelp(l);
         CheckBox confirm=new CheckBox(this);confirm.setText(R.string.confirm);confirm.setChecked(existing==null||existing.confirmation);l.addView(confirm);
         CheckBox bio=new CheckBox(this);bio.setText(R.string.bio);bio.setChecked(existing!=null&&existing.biometric);l.addView(bio);
         TextView relayWarning=text(getString(R.string.relay_warning),12,WARN,false),scriptWarning=text(getString(R.string.script_warning),12,WARN,false);
@@ -804,6 +821,7 @@ public final class MainActivity extends Activity {
             }
             public void onNothingSelected(android.widget.AdapterView<?> p){}
         });
+        requiredLegend(l);
         TextView error=text("",13,WARN,false);l.addView(error);
         AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(existing==null?R.string.add:R.string.edit).setView(wrap(l)).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.save,null);
         if(existing!=null)b.setNeutralButton(R.string.remove,(d,w)->new AlertDialog.Builder(this).setMessage(R.string.delete_live_question).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.remove,(dd,ww)->{if(session==null)return;DoorList list=copy(current());list.remove(existing.id);if(commitDoors(list))render();}).show());

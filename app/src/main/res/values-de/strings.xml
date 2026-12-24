@@ -35,9 +35,9 @@
     <string name="unavailable">Nicht erreichbar</string>
     <string name="not_selected">Nicht ausgewählt</string>
     <string name="entity">Geräteentität</string>
-    <string name="contact">Tür-/Torkontakt (on = offen)</string>
-    <string name="lock_sensor">Schlosszustand (optional)</string>
-    <string name="availability_sensor">Verfügbarkeitssensor (on = erreichbar)</string>
+    <string name="contact">Tür-/Torkontakt</string>
+    <string name="lock_sensor">Schlosszustand</string>
+    <string name="availability_sensor">Verfügbarkeitssensor</string>
     <string name="search_entity">Entitäten suchen</string>
     <string name="select_entity">Entität auswählen</string>
     <string name="no_entities">Keine passenden Entitäten. Aktualisiere zuerst die Verbindung.</string>
@@ -133,4 +133,8 @@
     <string name="stop_cover">Stopp</string>
     <string-array name="access_icons"><item>Automatisch</item><item>Tür</item><item>Wohnungstür</item><item>Garage</item><item>Tor</item><item>Schloss</item><item>Schlüssel</item></string-array>
     <string-array name="themes"><item>Dunkel</item><item>Hell</item><item>System</item></string-array>
+    <string name="required_field_label">%1$s *</string>
+    <string name="required_fields_legend">* Pflichtfeld</string>
+    <string name="sensor_help_title">Sensorhinweise</string>
+    <string name="sensor_help_body">Alle drei Sensorangaben sind freiwillig.\n\nTür-/Torkontakt: on bedeutet offen, off bedeutet geschlossen.\n\nSchlosszustand: Wähle eine Schlossentität, um den Verriegelungszustand anzuzeigen. Bei Smart Locks wird bereits die eigene Schlossentität verwendet.\n\nVerfügbarkeitssensor: on bedeutet erreichbar, off bedeutet nicht erreichbar. Wähle Sensoren mit der entsprechenden Zustandsbedeutung.</string>
 </resources>
