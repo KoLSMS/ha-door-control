@@ -21,7 +21,7 @@
     <string name="closed">Geschlossen</string>
     <string name="locked">Verriegelt</string>
     <string name="available">Erreichbar</string>
-    <string name="version">0.1.0-alpha.7 · Technische Vorschau</string>
+    <string name="version">Version 1.0.0</string>
     <string name="connect">Home Assistant verbinden</string>
     <string name="connection">Home-Assistant-Verbindung</string>
     <string name="origin">HTTPS-Serveradresse</string>
@@ -54,7 +54,7 @@
     <string name="tls_error">HTTPS-Zertifikatsprüfung fehlgeschlagen.</string>
     <string name="redirect_error">Weiterleitung abgelehnt. Gib die direkte HTTPS-Adresse ein.</string>
     <string name="response_error">Ungültige Antwort von Home Assistant.</string>
-    <string name="large_error">Serverantwort überschreitet das Limit der Vorschau.</string>
+    <string name="large_error">Serverantwort ist zu groß.</string>
     <string name="invalid_connection">Gib eine gültige HTTPS-Adresse und einen Zugriffstoken ein.</string>
     <string name="storage_error">Verschlüsselter Speicher konnte nicht geöffnet oder gespeichert werden.</string>
     <string name="forget">Gespeicherte Verbindung entfernen</string>

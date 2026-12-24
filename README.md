@@ -2,7 +2,7 @@
 
 Unofficial open-source Android client for Home Assistant doors, gates and smart locks. No ads, tracking, or developer-operated cloud services.
 
-## 0.1.0-alpha.7 — live-control preview
+## Features
 
 Connect to your Home Assistant HTTPS base address using a long-lived access token. The connection form includes a direct link to your entered server’s profile security page to create a token, without sending any credentials through the link. Add access points from the searchable entity picker, optionally link a contact, lock and availability sensor, and configure confirmation and device authentication per access point.
 
@@ -12,11 +12,15 @@ Connect to your Home Assistant HTTPS base address using a long-lived access toke
 * Script: run a dedicated door script
 * Cover: open, close where supported
 
-New installations and upgrades from earlier previews start in the normal access overview. If no connection is configured, the overview is empty with a connection button. The former demo mode and sample profiles have been removed; existing real profiles are preserved.
+On first launch, the access overview is empty until a Home Assistant connection is configured. Existing access profiles are preserved when updating.
 
 Status is fetched on opening the app or manually refreshing; no polling. Pull down from the top to reveal a mint-green refresh indicator. The previous status remains visible while refreshing; controls are disabled until the new snapshot arrives. Screenshots are allowed in the main views; the connection dialog containing credentials remains protected.
 
-**Alpha software:** actual physical doors can be operated. Confirm the selected entity before enabling control. This build has not yet been exercised on an actual Android phone with a real installation. A successful command confirms that HA accepted the request, not the physical door position. No automatic retries; after an ambiguous failure check the real door before trying again.
+**Safe operation:** actual physical doors can be operated. Confirm the selected entity and test each access point in your installation before relying on it. Device compatibility varies; comprehensive real-device validation and independent security auditing are not established. A successful command confirms that HA accepted the request, not the physical door position. No automatic retries; after an ambiguous failure check the real door before trying again.
+
+## Download
+
+[Download the latest signed APK from GitHub Releases](https://github.com/KoLSMS/ha-door-control/releases/latest). Android 11 or newer. Updates retain your configuration when installed over a previous version signed with the same project key.
 
 ## Releases
 
@@ -30,12 +34,7 @@ Live profiles and the token are encrypted with Android Keystore and AES-256-GCM.
 
 Android 11+; JDK 17, Android SDK 35, Gradle 8.13. Open in Android Studio or use `gradle :app:assembleRelease`. Run `scripts/test-model.sh` for model and action-policy tests. The public release APK is non-debuggable and signed with the project's dedicated signing key. CI also compiles the source using Gradle and verifies the published APK; the public signed asset is built separately using the documented local Android toolchain. Private signing material is never included here.
 
-The first two previews used temporary signatures; uninstall them once before installing alpha.3. Future releases should use the dedicated project key and increasing version codes.
-
-## Roadmap
-
-* Beta: compatibility and real-device testing, accessibility, light theme, custom icons, independent security tests.
-* Stable: documented signed APK releases, maintenance and security policy.
+The two earliest historical builds used temporary signatures. If Android reports a signing mismatch when upgrading from one of those builds, uninstall that old build first; this removes its local data. All project-signed updates retain the existing configuration.
 
 No real credentials, entity IDs, device logs, signing files or APK signing passwords may be committed.
 

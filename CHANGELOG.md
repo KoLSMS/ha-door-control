@@ -2,6 +2,19 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 1.0.0
+
+**First regular GitHub release**
+
+- Clean version label without development or preview wording.
+- Signed Android APK for Android 11 and newer; existing Home Assistant configuration is preserved on update from the project-signed builds.
+- Direct Home Assistant access control, optional confirmation and device authentication, status refresh and encrypted credentials.
+- No changes to command transport, authentication or storage. No ads or tracking.
+
+**Deutsch:** Erste reguläre Veröffentlichung. Die App zeigt Version 1.0.0 ohne Vorschauhinweise an. Bestehende Zugänge bleiben erhalten. Die APK ist auf GitHub verfügbar.
+
+**Verification:** Automated model and build tests and APK signature checks. Compatibility with every installation has not been validated; no Play Store publication or certification is claimed.
+
 ## 0.1.0-alpha.7
 
 **Pre-release · Visible pull-to-refresh and simplified overview**

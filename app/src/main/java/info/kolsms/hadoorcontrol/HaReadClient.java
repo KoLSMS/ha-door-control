@@ -8,7 +8,7 @@ import javax.net.ssl.HttpsURLConnection;
 import android.util.JsonReader;
 import android.util.JsonToken;
 
-/** Alpha 2 exposes only a GET operation, never an action or a state write. */
+/** The status client exposes only a GET operation, never an action or a state write. */
 final class HaReadClient {
     enum Failure { AUTH, REDIRECT, TLS, NETWORK, RESPONSE, TOO_LARGE }
     static final class Problem extends Exception {
