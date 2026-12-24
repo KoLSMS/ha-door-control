@@ -120,7 +120,11 @@ public final class MainActivity extends Activity {
         resumed=false;if(live!=null||reconnectPending||liveEnabled()){liveNeedsRefresh=true;stopLive();}pull.cancel();if(!refreshing)hideRefreshIndicator();
         if(actionDialog!=null){actionDialog.dismiss();actionDialog=null;}
         if(backupDialog!=null){backupDialog.dismiss();backupDialog=null;}
-        if(commandPending){generation++;commandPending=false;busy=false;actionStatus=getString(R.string.action_uncertain);}
+        if(commandPending){
+            generation++;commandPending=false;busy=false;
+            entities=Collections.emptyList();connectionStatus=getString(R.string.refresh_after_command);
+            actionStatus=getString(R.string.action_uncertain);liveNeedsRefresh=true;
+        }
         super.onPause();
     }
     @Override protected void onStop(){
@@ -189,7 +193,7 @@ public final class MainActivity extends Activity {
             ImageButton back=iconButton(R.drawable.ic_back,R.string.back);back.setOnClickListener(v->backPage());
             row.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
         }
-        TextView heading=text(getString(title),home?28:25,FG,true);LinearLayout.LayoutParams titleSize=new LinearLayout.LayoutParams(0,-2,1);
+        TextView heading=text(getString(title),home?28:25,FG,true);heading.setAccessibilityHeading(true);LinearLayout.LayoutParams titleSize=new LinearLayout.LayoutParams(0,-2,1);
         if(!home)titleSize.leftMargin=dp(12);row.addView(heading,titleSize);
         if(home){
             ImageButton settings=iconButton(R.drawable.ic_settings,R.string.settings);settings.setEnabled(!busy||refreshing);
@@ -210,13 +214,13 @@ public final class MainActivity extends Activity {
         TextView connection=text(connectionStatus.isEmpty()?getString(R.string.not_connected):connectionStatus,14,MUTED,false);
         // Keep a keyboard/TalkBack-accessible refresh action in the status line.
         connection.setContentDescription(connection.getText()+". "+getString(R.string.refresh));
-        connection.setOnClickListener(v->refresh());connection.setEnabled(!busy);connection.setMinHeight(dp(40));connection.setGravity(Gravity.CENTER_VERTICAL);
+        connection.setOnClickListener(v->refresh());connection.setEnabled(!busy);connection.setFocusable(true);connection.setMinHeight(dp(48));connection.setGravity(Gravity.CENTER_VERTICAL);
         connectionView=connection;content.addView(connection);
         if(!session.others.isEmpty()){
             Button choose=btn(session.displayName()+"  ▾",false);choose.setContentDescription(getString(R.string.switch_server,session.displayName()));choose.setEnabled(!busy);choose.setOnClickListener(v->serverPicker());content.addView(choose);
         }else if(!session.name.isEmpty())content.addView(text(session.name,14,MUTED,true));
         if(!actionStatus.isEmpty()){gap(content,10);content.addView(text(actionStatus,14,WARN,true));}
-        gap(content,12);content.addView(text(getString(R.string.my_doors),22,FG,true));gap(content,12);
+        gap(content,12);TextView doorsHeading=text(getString(R.string.my_doors),22,FG,true);doorsHeading.setAccessibilityHeading(true);content.addView(doorsHeading);gap(content,12);
         List<DoorProfile> list=current().all();
         if(list.isEmpty()){
             LinearLayout empty=emptyCard(R.string.empty_live);gap(empty,16);
@@ -228,7 +232,7 @@ public final class MainActivity extends Activity {
             LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);
             ImageView image=new ImageView(this);image.setImageResource(profileIcon(p));image.setBackground(shape(0xff14392f,14));head.addView(image,new LinearLayout.LayoutParams(dp(compact?42:54),dp(compact?42:54)));
             LinearLayout titles=column();LinearLayout.LayoutParams tl=new LinearLayout.LayoutParams(0,-2,1);tl.leftMargin=dp(12);
-            titles.addView(text(p.name,21,FG,true));titles.addView(text(getString(label(p.type)),14,MUTED,false));head.addView(titles,tl);card.addView(head);
+            TextView doorHeading=text(p.name,21,FG,true);doorHeading.setAccessibilityHeading(true);titles.addView(doorHeading);titles.addView(text(getString(label(p.type)),14,MUTED,false));head.addView(titles,tl);card.addView(head);
             LinearLayout states=column();renderStates(states,p);states.setPadding(0,dp(compact?4:10),0,0);
             states.setVisibility(states.getChildCount()==0?android.view.View.GONE:android.view.View.VISIBLE);
             statusViews.put(p.id,states);card.addView(states);
@@ -241,11 +245,18 @@ public final class MainActivity extends Activity {
         LinearLayout labels=column();labels.addView(text(getString(title),17,FG,true));
         if(!subtitle.isEmpty()){gap(labels,4);labels.addView(text(subtitle,13,MUTED,false));}
         row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));TextView arrow=text("›",26,MUTED,false);arrow.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);row.addView(arrow);
-        row.setEnabled(enabled);row.setAlpha(enabled?1f:0.55f);row.setOnClickListener(v->{if(enabled)action.run();});row.setEnabled(enabled);
+        row.setContentDescription(getString(title)+(subtitle.isEmpty()?"":". "+subtitle));
+        labels.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        row.setAccessibilityDelegate(new android.view.View.AccessibilityDelegate(){
+            @Override public void onInitializeAccessibilityNodeInfo(android.view.View host,android.view.accessibility.AccessibilityNodeInfo info){
+                super.onInitializeAccessibilityNodeInfo(host,info);info.setClassName(Button.class.getName());
+            }
+        });
+        row.setFocusable(true);row.setMinimumHeight(dp(48));row.setEnabled(enabled);row.setAlpha(enabled?1f:0.55f);row.setOnClickListener(v->{if(enabled)action.run();});row.setEnabled(enabled);
         content.addView(row);gap(content,12);
     }
     private AlertDialog.Builder dialogBuilder(){return new AlertDialog.Builder(this,light?R.style.DoorDialogLight:R.style.DoorDialogDark);}
-    private void section(int title){gap(content,4);content.addView(text(getString(title),14,MUTED,true));gap(content,8);}
+    private void section(int title){gap(content,4);TextView heading=text(getString(title),14,MUTED,true);heading.setAccessibilityHeading(true);content.addView(heading);gap(content,8);}
     private void renderSettings(){
         header(R.string.settings,false);
         section(R.string.section_connection);
