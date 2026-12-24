@@ -18,4 +18,6 @@ end = headings[index + 1].start() if index + 1 < len(headings) else len(changelo
 body = changelog[start:end].strip()
 if not body:
     raise SystemExit(f"Empty changelog section for {version}")
+if re.search(r"^\s*(?:\*\*)?Deutsch:", body, re.MULTILINE):
+    raise SystemExit("Release notes must be written in English only")
 print(f"# HA Door Control {version}\n\n{body}")

@@ -1,0 +1,50 @@
+name: Synchronize English release notes
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sync-release-notes.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sync:
+    if: github.repository == 'KoLSMS/ha-door-control' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Update only release descriptions containing old German summaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, subprocess
+          repo = os.environ["GITHUB_REPOSITORY"]
+          def api(path, *args):
+              return subprocess.check_output(["gh", "api", path, *args], text=True)
+          releases = []
+          page = 1
+          while True:
+              batch = json.loads(api(f"repos/{repo}/releases?per_page=100&page={page}"))
+              releases.extend(batch)
+              if len(batch) < 100:
+                  break
+              page += 1
+          for release in releases:
+              if release["draft"] or not re.search(r"^\*\*Deutsch:\*\*", release.get("body") or "", re.MULTILINE):
+                  continue
+              tag = release["tag_name"]
+              version = tag.removeprefix("v")
+              notes = subprocess.check_output(["python3", "scripts/release-notes.py", version], text=True)
+              # Patch only the body. Preserve the tag, target, status, assets and Latest designation.
+              updated = json.loads(api(f"repos/{repo}/releases/{release['id']}", "--method", "PATCH", "-f", f"body={notes}"))
+              assert updated["body"].strip() == notes.strip()
+              assert updated["tag_name"] == tag
+              assert updated["prerelease"] == release["prerelease"]
+              assert updated["draft"] == release["draft"]
+              assert [(a["id"], a["name"], a.get("digest")) for a in updated["assets"]] == [(a["id"], a["name"], a.get("digest")) for a in release["assets"]]
+              print(f"Updated {tag} description only")
+          PY
