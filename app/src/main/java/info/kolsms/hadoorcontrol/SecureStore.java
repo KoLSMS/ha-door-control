@@ -6,6 +6,7 @@ import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import org.json.*;
+import java.util.*;
 import javax.crypto.*;
 import javax.crypto.spec.GCMParameterSpec;
 import java.security.KeyStore;
@@ -15,10 +16,6 @@ import java.nio.charset.StandardCharsets;
 final class SecureStore {
     private static final String ALIAS="ha_door_control_connection_v1";
     private static final byte[] AAD="ha-door-control/live/v1".getBytes(StandardCharsets.UTF_8);
-    static final class Session{
-        final HaCredentials credentials;final DoorList doors;
-        Session(HaCredentials c,DoorList d){credentials=c;doors=d;}
-    }
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("private_live",Context.MODE_PRIVATE);}
     static boolean exists(Context c){return prefs(c).contains("payload");}
     private static SecretKey key(boolean create)throws Exception{
@@ -31,29 +28,43 @@ final class SecureStore {
             .setKeySize(256).setRandomizedEncryptionRequired(true).setUnlockedDeviceRequired(true).build());
         return g.generateKey();
     }
-    static void save(Context c,Session session)throws Exception{
+    private static JSONObject encode(ServerProfiles session)throws JSONException{
         JSONArray profiles=new JSONArray();
         for(DoorProfile p:session.doors.all()){
             profiles.put(new JSONObject().put("id",p.id).put("name",p.name).put("type",p.type.name())
                 .put("confirm",p.confirmation).put("biometric",p.biometric).put("entity",p.entity).put("contact",p.contactEntity)
-                .put("lock",p.lockEntity).put("availability",p.availabilityEntity));
+                .put("lock",p.lockEntity).put("availability",p.availabilityEntity).put("icon",p.icon.name()));
         }
-        JSONObject obj=new JSONObject().put("origin",session.credentials.origin).put("token",session.credentials.token).put("profiles",profiles);
+        return new JSONObject().put("origin",session.credentials.origin).put("token",session.credentials.token).put("profiles",profiles);
+    }
+    static void save(Context c,ServerProfiles session)throws Exception{
+        JSONObject obj=encode(session);JSONArray other=new JSONArray();
+        for(ServerProfiles s:session.others)other.put(encode(s));
+        obj.put("other_servers",other);
         Cipher enc=Cipher.getInstance("AES/GCM/NoPadding");enc.init(Cipher.ENCRYPT_MODE,key(true));enc.updateAAD(AAD);
         byte[] ciphertext=enc.doFinal(obj.toString().getBytes(StandardCharsets.UTF_8));
         if(!prefs(c).edit().putString("iv",Base64.encodeToString(enc.getIV(),Base64.NO_WRAP))
             .putString("payload",Base64.encodeToString(ciphertext,Base64.NO_WRAP)).commit()) throw new IllegalStateException("Save failed");
     }
-    static Session load(Context c)throws Exception{
+    static ServerProfiles load(Context c)throws Exception{
         SharedPreferences p=prefs(c);
         Cipher dec=Cipher.getInstance("AES/GCM/NoPadding");dec.init(Cipher.DECRYPT_MODE,key(false),new GCMParameterSpec(128,Base64.decode(p.getString("iv",""),Base64.NO_WRAP)));dec.updateAAD(AAD);
         JSONObject obj=new JSONObject(new String(dec.doFinal(Base64.decode(p.getString("payload",""),Base64.NO_WRAP)),StandardCharsets.UTF_8));
+        ServerProfiles active=decode(obj);List<ServerProfiles> others=new ArrayList<>();Set<String> seen=new HashSet<>();seen.add(active.credentials.origin);
+        JSONArray array=obj.optJSONArray("other_servers");
+        if(array!=null)for(int i=0;i<array.length();i++){
+            ServerProfiles s=decode(array.getJSONObject(i));if(!seen.add(s.credentials.origin))throw new IllegalStateException("Duplicate server");others.add(s);
+        }
+        return new ServerProfiles(active.credentials,active.doors,others);
+    }
+    private static ServerProfiles decode(JSONObject obj)throws JSONException{
         DoorList list=new DoorList();JSONArray profiles=obj.getJSONArray("profiles");
         for(int i=0;i<profiles.length();i++){
-            JSONObject o=profiles.getJSONObject(i);
-            list.add(DoorProfile.live(o.getString("id"),o.getString("name"),DoorProfile.Type.valueOf(o.getString("type")),o.getBoolean("confirm"),o.optBoolean("biometric",false),o.getString("entity"),o.getString("contact"),o.getString("lock"),o.getString("availability")));
+            JSONObject o=profiles.getJSONObject(i);DoorProfile.Icon icon=DoorProfile.Icon.AUTO;
+            try{icon=DoorProfile.Icon.valueOf(o.optString("icon","AUTO"));}catch(IllegalArgumentException ignored){}
+            list.add(DoorProfile.live(o.getString("id"),o.getString("name"),DoorProfile.Type.valueOf(o.getString("type")),o.getBoolean("confirm"),o.optBoolean("biometric",false),o.getString("entity"),o.getString("contact"),o.getString("lock"),o.getString("availability"),icon));
         }
-        return new Session(new HaCredentials(obj.getString("origin"),obj.getString("token")),list);
+        return new ServerProfiles(new HaCredentials(obj.getString("origin"),obj.getString("token")),list);
     }
     static void clear(Context c)throws Exception{
         if(!prefs(c).edit().clear().commit())throw new IllegalStateException("Clear failed");

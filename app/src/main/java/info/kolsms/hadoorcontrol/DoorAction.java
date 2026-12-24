@@ -9,7 +9,8 @@ enum DoorAction {
     SWITCH_ON(DoorProfile.Type.SWITCH,"turn_on"),
     SCRIPT_RUN(DoorProfile.Type.SCRIPT,"turn_on"),
     OPEN_COVER(DoorProfile.Type.COVER,"open_cover"),
-    CLOSE_COVER(DoorProfile.Type.COVER,"close_cover");
+    CLOSE_COVER(DoorProfile.Type.COVER,"close_cover"),
+    STOP_COVER(DoorProfile.Type.COVER,"stop_cover");
 
     final DoorProfile.Type type;
     private final String service;
@@ -26,6 +27,7 @@ enum DoorAction {
         if(this==OPEN_LOCK)return (features&1)!=0;
         if(this==OPEN_COVER)return (features&1)!=0;
         if(this==CLOSE_COVER)return (features&2)!=0;
+        if(this==STOP_COVER)return (features&8)!=0;
         if(this==SCRIPT_RUN&&"on".equals(state))return false;
         return true;
     }

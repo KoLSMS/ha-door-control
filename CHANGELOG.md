@@ -2,6 +2,18 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 1.3.0
+
+- Individual access icons; dark, light and system appearance; compact cards.
+- Separate encrypted Home Assistant instance profiles, preserving the original profile during migration.
+- One status refresh after a command; optional foreground-only read-only WebSocket status.
+- Connection diagnostics, explicit GitHub update check and launcher shortcuts that only open an access card.
+- Supported cover devices gain a separate stop action.
+- Setup, privacy documentation, logo and issue templates.
+- Automated build and model validation; practical device tests remain necessary for new features.
+
+**Deutsch:** Individuelle Symbole, Darstellungseinstellungen, getrennte Home-Assistant-Instanzen, Status nach einem Befehl, optionaler Live-Status, Diagnose, Updateprüfung, Startbildschirm-Verknüpfungen und Stopp für unterstützte Tore. Die neuen Funktionen benötigen noch Praxistests.
+
 ## 1.2.1
 
 - All access action buttons use the same neutral background and brief touch feedback, so no command appears active at rest.

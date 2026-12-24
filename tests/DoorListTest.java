@@ -65,6 +65,21 @@ public final class DoorListTest {
         check(!AccessStatus.UNKNOWN.positive()&&!AccessStatus.UNLOCKED.positive());
         check(AccessStatus.UNAVAILABLE.error()&&AccessStatus.JAMMED.error());
         check(!AccessStatus.UNKNOWN.error()&&!AccessStatus.OPEN.error()&&!AccessStatus.LOCKED.error());
+        DoorProfile custom=DoorProfile.live(null,"Gate",DoorProfile.Type.COVER,true,true,"cover.test","","","",DoorProfile.Icon.GATE);
+        check(custom.icon==DoorProfile.Icon.GATE&&custom.biometric);
+        check(a.icon==DoorProfile.Icon.AUTO);
+        check(DoorAction.STOP_COVER.supports("opening",8)&&!DoorAction.STOP_COVER.supports("opening",1));
+        check(DoorAction.STOP_COVER.path(custom).equals("/api/services/cover/stop_cover"));
+        ServerProfiles first=new ServerProfiles(new HaCredentials("https://one.example",fake),list);
+        ServerProfiles second=first.add(new HaCredentials("https://two.example",fake));
+        check(second.doors.all().isEmpty()&&second.others.size()==1);
+        DoorList otherDoors=new DoorList();otherDoors.add(custom);second=second.withDoors(otherDoors);
+        ServerProfiles back=second.select("https://one.example");
+        check(back.doors.all().size()==list.all().size()&&back.others.get(0).doors.all().get(0)==custom);
+        check(back.removeActive().credentials.origin.equals("https://two.example"));
+        try{back.withCredentials(new HaCredentials("https://two.example",fake));throw new AssertionError();}catch(IllegalArgumentException expected){}
+        try{back.add(new HaCredentials("https://two.example",fake));throw new AssertionError();}catch(IllegalArgumentException expected){}
+        check(first.removeActive()==null);
         System.out.println("DoorList and security model tests passed");
     }
 }

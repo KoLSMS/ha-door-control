@@ -21,7 +21,6 @@
     <string name="closed">Closed</string>
     <string name="locked">Locked</string>
     <string name="available">Available</string>
-    <string name="version">Version 1.1.0</string>
     <string name="connect">Connect Home Assistant</string>
     <string name="connection">Home Assistant connection</string>
     <string name="origin">HTTPS server address</string>
@@ -59,7 +58,7 @@
     <string name="storage_error">Encrypted storage could not be opened or saved.</string>
     <string name="forget">Remove stored connection</string>
     <string name="forget_question">Remove the saved credentials and live access points?</string>
-    <string name="change_server">Changing server clears the existing live access points. A new token is required.</string>
+    <string name="change_server">To use another server, add a separate connection in settings. Each connection keeps its own accesses.</string>
     <string name="read_only">Commands are sent only after explicit button presses.</string>
     <string name="select_required">Select a matching device entity.</string>
     <string name="privacy_note">The token is stored on this device and sent only to the configured Home Assistant server. Use HTTPS and a dedicated non-admin account where possible.</string>
@@ -108,4 +107,30 @@
     <string name="status_lock">Lock state</string>
     <string name="status_position">Door / gate position</string>
     <string name="status_availability">Availability</string>
+    <string name="version_format">Version %1$s</string>
+    <string name="icon">Icon</string>
+    <string name="servers">Home Assistant instances</string>
+    <string name="server_count">%1$d saved connections</string>
+    <string name="add_server">Add connection</string>
+    <string name="duplicate_server">This server already exists or the address was changed. Add or select a separate connection.</string>
+    <string name="appearance">Appearance</string>
+    <string name="theme">Theme</string>
+    <string name="compact">Compact access cards</string>
+    <string name="diagnostics">Connection diagnostics</string>
+    <string name="entity_count">%1$d loaded entities</string>
+    <string name="live_status">Live status (foreground only)</string>
+    <string name="live_connected">Connected · Live status</string>
+    <string name="live_disconnected">Live status unavailable · Refresh manually</string>
+    <string name="enabled">On</string>
+    <string name="disabled">Off</string>
+    <string name="updates">Check for updates</string>
+    <string name="update_failed">Unable to check for updates. Open GitHub to check manually.</string>
+    <string name="update_available">Version %1$s is available.</string>
+    <string name="update_current">Version %1$s is the latest published release.</string>
+    <string name="open_github">Open GitHub</string>
+    <string name="shortcut">Add to home screen</string>
+    <string name="shortcut_unavailable">Home screen shortcuts are unavailable.</string>
+    <string name="stop_cover">Stop</string>
+    <string-array name="access_icons"><item>Automatic</item><item>Door</item><item>Apartment door</item><item>Garage</item><item>Gate</item><item>Lock</item><item>Key</item></string-array>
+    <string-array name="themes"><item>Dark</item><item>Light</item><item>System</item></string-array>
 </resources>

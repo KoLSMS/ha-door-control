@@ -21,7 +21,6 @@
     <string name="closed">Geschlossen</string>
     <string name="locked">Verriegelt</string>
     <string name="available">Erreichbar</string>
-    <string name="version">Version 1.1.0</string>
     <string name="connect">Home Assistant verbinden</string>
     <string name="connection">Home-Assistant-Verbindung</string>
     <string name="origin">HTTPS-Serveradresse</string>
@@ -59,7 +58,7 @@
     <string name="storage_error">Verschlüsselter Speicher konnte nicht geöffnet oder gespeichert werden.</string>
     <string name="forget">Gespeicherte Verbindung entfernen</string>
     <string name="forget_question">Gespeicherte Zugangsdaten und echte Zugänge entfernen?</string>
-    <string name="change_server">Ein Serverwechsel löscht die bisherigen echten Zugänge. Ein neuer Token ist erforderlich.</string>
+    <string name="change_server">Für einen weiteren Server füge in den Einstellungen eine eigene Verbindung hinzu. Jede Verbindung behält ihre Zugänge.</string>
     <string name="read_only">Befehle werden nur nach ausdrücklicher Betätigung gesendet.</string>
     <string name="select_required">Wähle eine passende Geräteentität aus.</string>
     <string name="privacy_note">Der Token wird auf diesem Gerät gespeichert und nur an den eingerichteten Home-Assistant-Server gesendet. Nutze HTTPS und möglichst ein separates Nicht-Admin-Konto.</string>
@@ -108,4 +107,30 @@
     <string name="status_lock">Schlosszustand</string>
     <string name="status_position">Türstellung</string>
     <string name="status_availability">Verfügbarkeit</string>
+    <string name="version_format">Version %1$s</string>
+    <string name="icon">Symbol</string>
+    <string name="servers">Home-Assistant-Instanzen</string>
+    <string name="server_count">%1$d gespeicherte Verbindungen</string>
+    <string name="add_server">Verbindung hinzufügen</string>
+    <string name="duplicate_server">Dieser Server ist bereits gespeichert oder die Adresse wurde geändert. Füge eine separate Verbindung hinzu oder wähle sie aus.</string>
+    <string name="appearance">Darstellung</string>
+    <string name="theme">Farbschema</string>
+    <string name="compact">Kompakte Zugangskarten</string>
+    <string name="diagnostics">Verbindungsdiagnose</string>
+    <string name="entity_count">%1$d geladene Entitäten</string>
+    <string name="live_status">Live-Status (nur im Vordergrund)</string>
+    <string name="live_connected">Verbunden · Live-Status</string>
+    <string name="live_disconnected">Live-Status nicht verfügbar · Manuell aktualisieren</string>
+    <string name="enabled">An</string>
+    <string name="disabled">Aus</string>
+    <string name="updates">Nach Updates suchen</string>
+    <string name="update_failed">Die Updateprüfung war nicht möglich. Prüfe GitHub manuell.</string>
+    <string name="update_available">Version %1$s ist verfügbar.</string>
+    <string name="update_current">Version %1$s ist die neueste veröffentlichte Version.</string>
+    <string name="open_github">GitHub öffnen</string>
+    <string name="shortcut">Zum Startbildschirm hinzufügen</string>
+    <string name="shortcut_unavailable">Startbildschirm-Verknüpfungen sind nicht verfügbar.</string>
+    <string name="stop_cover">Stopp</string>
+    <string-array name="access_icons"><item>Automatisch</item><item>Tür</item><item>Wohnungstür</item><item>Garage</item><item>Tor</item><item>Schloss</item><item>Schlüssel</item></string-array>
+    <string-array name="themes"><item>Dunkel</item><item>Hell</item><item>System</item></string-array>
 </resources>

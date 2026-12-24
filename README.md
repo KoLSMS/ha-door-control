@@ -1,5 +1,7 @@
 # HA Door Control
 
+![HA Door Control logo](docs/logo.png)
+
 Unofficial open-source Android client for Home Assistant doors, gates and smart locks. No ads, tracking, or developer-operated cloud services.
 
 ## Features
@@ -10,13 +12,19 @@ Connect to your Home Assistant HTTPS base address using a long-lived access toke
 * Smart lock: open latch (where supported), unlock, lock — distinct commands
 * Relay / switch: turn on (configure a safe automatic pulse/reset in HA)
 * Script: run a dedicated door script
-* Cover: open, close where supported
+* Cover: open, close and stop where supported
 
 On first launch, the access overview is empty until a Home Assistant connection is configured. Existing access profiles are preserved when updating.
 
-The home screen shows status and controls only. Status is fetched on opening the app or manually refreshing; no polling. The status line and the settings screen also provide a refresh action. Pull down from the top to reveal a mint-green refresh indicator. The previous status remains visible while refreshing; controls are disabled until the new snapshot arrives. Screenshots are allowed in the main views; the connection dialog containing credentials remains protected.
+The home screen shows status and controls only. Status is fetched on opening, manually refreshing and once after a command. Optional foreground-only live updates use the read-only Home Assistant WebSocket subscription; no recurring polling. If live status is unavailable, manual refresh remains available. The status line and the settings screen also provide a refresh action. Pull down from the top to reveal a mint-green refresh indicator. The previous status remains visible while refreshing; controls are disabled until the new snapshot arrives. Screenshots are allowed in the main views; the connection dialog containing credentials remains protected.
 
-**Safe operation:** actual physical doors can be operated. Confirm the selected entity and test each access point in your installation before relying on it. Device compatibility varies; comprehensive real-device validation and independent security auditing are not established. A successful command confirms that HA accepted the request, not the physical door position. No automatic retries; after an ambiguous failure check the real door before trying again.
+**Safe operation:** actual physical doors can be operated. Confirm the selected entity and test each access point in your installation before relying on it. Device compatibility varies; comprehensive real-device validation and independent security auditing are not established, particularly for the newly added live status and multiple-instance features. A successful command confirms that HA accepted the request, not the physical door position. No automatic retries; after an ambiguous failure check the real door before trying again.
+
+## Further features
+
+Choose individual access icons, dark/light/system appearance and compact cards. Keep separate encrypted profiles for multiple Home Assistant instances and switch between them in Settings. Pin a launcher shortcut to open an access card (never to execute a command). Use connection diagnostics and a manual GitHub update check.
+
+[Setup guide and device capability matrix](docs/SETUP.md) · [Privacy / Datenschutz](docs/PRIVACY.md)
 
 ## Download
 
