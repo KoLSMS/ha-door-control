@@ -179,7 +179,7 @@ public final class MainActivity extends Activity {
         b.setBackground(shape(primary?GREEN:buttonColor,12));b.setMinHeight(dp(48));return b;
     }
     private int label(DoorProfile.Type type){
-        switch(type){case BUTTON:return R.string.button_type;case LOCK:return R.string.lock_type;case SWITCH:return R.string.switch_type;case SCRIPT:return R.string.script_type;default:return R.string.cover_type;}
+        switch(type){case BUTTON:return R.string.button_type;case INPUT_BUTTON:return R.string.input_button_type;case LOCK:return R.string.lock_type;case SWITCH:return R.string.switch_type;case SCRIPT:return R.string.script_type;default:return R.string.cover_type;}
     }
     private void toast(int id){Toast.makeText(this,id,Toast.LENGTH_LONG).show();}
     private ImageButton iconButton(int resource,int description){
@@ -587,7 +587,7 @@ public final class MainActivity extends Activity {
     private void startLive(){
         if(!canConnectLive()||reconnectPending||reconnectExhausted)return;
         Set<String> watched=new HashSet<>();
-        for(DoorProfile p:current().all())Collections.addAll(watched,p.entity,p.contactEntity,p.lockEntity,p.availabilityEntity);
+        for(DoorProfile p:current().all())Collections.addAll(watched,p.entity,p.contactEntity,p.lockEntity,p.availabilityEntity,p.batteryEntity);
         watched.remove("");if(watched.isEmpty())return;
         final HaLiveClient client=new HaLiveClient(session.credentials,watched);
         final LiveUpdateQueue queue=new LiveUpdateQueue();
@@ -628,7 +628,7 @@ public final class MainActivity extends Activity {
         else if(!changed.isEmpty()){widgetSnapshot(true,changed);updateLiveRows(changed);}
     }
     private static boolean sameDisplayedState(HaEntity a,HaEntity b){
-        return a==b||(a!=null&&b!=null&&Objects.equals(a.state,b.state)&&a.features==b.features);
+        return a==b||(a!=null&&b!=null&&Objects.equals(a.state,b.state)&&a.features==b.features&&Objects.equals(a.unit,b.unit)&&Objects.equals(a.deviceClass,b.deviceClass));
     }
     private void updateConnectionLine(){
         if(page==Page.SETTINGS){render();return;}
@@ -639,7 +639,7 @@ public final class MainActivity extends Activity {
     private void updateLiveRows(Set<String> changed){
         if(page!=Page.HOME)return;
         for(DoorProfile p:current().all()){
-            if(changed!=null&&!changed.contains(p.entity)&&!changed.contains(p.lockEntity)&&!changed.contains(p.contactEntity)&&!changed.contains(p.availabilityEntity))continue;
+            if(changed!=null&&!changed.contains(p.entity)&&!changed.contains(p.lockEntity)&&!changed.contains(p.contactEntity)&&!changed.contains(p.availabilityEntity)&&!changed.contains(p.batteryEntity))continue;
             LinearLayout row=statusViews.get(p.id);
             if(row!=null){row.removeAllViews();renderStates(row,p);row.setVisibility(row.getChildCount()==0?android.view.View.GONE:android.view.View.VISIBLE);}
         }
@@ -658,10 +658,13 @@ public final class MainActivity extends Activity {
         }
     }
     private void stateRow(LinearLayout card,int label,AccessStatus state){
+        stateRow(card,label,getString(stateLabel(state)),state.positive()?GREEN:state.error()?ERROR:WARN);
+    }
+    private void stateRow(LinearLayout card,int label,String status,int color){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.TOP);
         boolean stacked=getResources().getConfiguration().fontScale>1.3f||getResources().getConfiguration().screenWidthDp<320;
         TextView name=text(getString(label),14,MUTED,false);
-        TextView value=text(getString(stateLabel(state)),14,state.positive()?GREEN:state.error()?ERROR:WARN,true);
+        TextView value=text(status,14,color,true);
         if(stacked){row.setOrientation(LinearLayout.VERTICAL);row.addView(name);row.addView(value);gap(row,4);card.addView(row);return;}
         value.setGravity(Gravity.END);
         row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
@@ -676,10 +679,16 @@ public final class MainActivity extends Activity {
         if(!p.contactEntity.isEmpty())stateRow(card,R.string.status_position,AccessStatus.contact(entity(p.contactEntity),p.contactInverted));
         else if(p.type==DoorProfile.Type.COVER)stateRow(card,R.string.status_position,AccessStatus.cover(entity(p.entity)));
         if(!p.availabilityEntity.isEmpty())stateRow(card,R.string.status_availability,AccessStatus.availability(entity(p.availabilityEntity),p.availabilityInverted));
+        if(!p.batteryEntity.isEmpty()){
+            HaEntity battery=entity(p.batteryEntity);Double percent=battery==null?null:battery.batteryPercent();
+            if(percent==null)stateRow(card,R.string.battery_level,battery!=null&&"unavailable".equals(battery.state)?AccessStatus.UNAVAILABLE:AccessStatus.UNKNOWN);
+            else {java.text.NumberFormat fmt=java.text.NumberFormat.getPercentInstance();fmt.setMaximumFractionDigits(1);
+                stateRow(card,R.string.battery_level,fmt.format(percent/100.0),percent<=20?WARN:FG);}
+        }
     }
     private int actionLabel(DoorAction action){
         switch(action){
-            case PRESS:case OPEN_LOCK:case OPEN_COVER:return R.string.open_door;
+            case PRESS:case PRESS_HELPER:case OPEN_LOCK:case OPEN_COVER:return R.string.open_door;
             case UNLOCK:return R.string.unlock_action;case LOCK:return R.string.lock_action;
             case SWITCH_ON:return R.string.relay_on;case SCRIPT_RUN:return R.string.run_script;
             case STOP_COVER:return R.string.stop_cover;default:return R.string.close_cover;
@@ -699,6 +708,7 @@ public final class MainActivity extends Activity {
         DoorAction[] actions;
         switch(p.type){
             case BUTTON:actions=new DoorAction[]{DoorAction.PRESS};break;
+            case INPUT_BUTTON:actions=new DoorAction[]{DoorAction.PRESS_HELPER};break;
             case LOCK:actions=new DoorAction[]{DoorAction.OPEN_LOCK,DoorAction.UNLOCK,DoorAction.LOCK};break;
             case SWITCH:actions=new DoorAction[]{DoorAction.SWITCH_ON};break;
             case SCRIPT:actions=new DoorAction[]{DoorAction.SCRIPT_RUN};break;
@@ -752,7 +762,7 @@ public final class MainActivity extends Activity {
     }
     private int confirmationMessage(DoorAction action){
         switch(action){
-            case PRESS:case OPEN_LOCK:case OPEN_COVER:return R.string.confirm_open;
+            case PRESS:case PRESS_HELPER:case OPEN_LOCK:case OPEN_COVER:return R.string.confirm_open;
             case UNLOCK:return R.string.confirm_unlock;
             case LOCK:return R.string.confirm_lock;
             case SWITCH_ON:return R.string.confirm_relay;
@@ -994,13 +1004,16 @@ public final class MainActivity extends Activity {
     }).show();}
     private final class EntityPicker{
         String id;String domain;final Button button;final boolean optional;Runnable onSelection=()->{};
+        java.util.function.Supplier<String> anchor=()->"";EntitySuggestion.Role role;
+        boolean suggested(HaEntity e){return role!=null&&EntitySuggestion.likely(anchor.get(),e,role);}
         EntityPicker(LinearLayout l,int title,String domain,String id,boolean optional){
             this.domain=domain;this.id=id;this.optional=optional;fieldLabel(l,title,!optional);button=btn("",false);l.addView(button);update();button.setOnClickListener(v->choose());
         }
         void update(){HaEntity e=entity(id);button.setText(id.isEmpty()?getString(optional?R.string.not_selected:R.string.select_entity):e==null?id:e.name+"\n"+e.id);}
         void setDomain(String d){if(!domain.equals(d)){domain=d;if(!HaEntity.validId(id,d))id="";update();}}
         void choose(){
-            List<HaEntity> matches=new ArrayList<>();for(HaEntity e:entities)if(e.is(domain))matches.add(e);
+            List<HaEntity> matches=new ArrayList<>();for(HaEntity e:entities)if(e.is(domain)&&(!"sensor".equals(domain)||e.percentageSensor()))matches.add(e);
+            matches.sort(java.util.Comparator.comparing((HaEntity e)->!suggested(e)).thenComparing(e->e.name,String.CASE_INSENSITIVE_ORDER).thenComparing(e->e.id));
             if(matches.isEmpty()&&!optional){toast(R.string.no_entities);return;}
             LinearLayout l=form();EditText query=new EditText(MainActivity.this);query.setSingleLine(true);query.setHint(R.string.search_entity);l.addView(query);
             ListView rows=new ListView(MainActivity.this);rows.setDividerHeight(dp(1));l.addView(rows,new LinearLayout.LayoutParams(-1,dp(310)));
@@ -1009,7 +1022,7 @@ public final class MainActivity extends Activity {
                 displayed.clear();ArrayList<String> labels=new ArrayList<>();
                 String q=query.getText().toString().toLowerCase(Locale.ROOT);
                 if(optional){displayed.add(null);labels.add(getString(R.string.not_selected));}
-                for(HaEntity e:matches)if((e.name+" "+e.id).toLowerCase(Locale.ROOT).contains(q)){displayed.add(e);labels.add(e.name+"\n"+e.id);}
+                for(HaEntity e:matches)if((e.name+" "+e.id).toLowerCase(Locale.ROOT).contains(q)){displayed.add(e);labels.add((suggested(e)?getString(R.string.suggested_entity)+" · ":"")+e.name+"\n"+e.id);}
                 rows.setAdapter(new ArrayAdapter<>(MainActivity.this,android.R.layout.simple_list_item_1,labels));
             };
             query.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int before,int count){filter.run();}public void afterTextChanged(Editable e){}});
@@ -1047,14 +1060,21 @@ public final class MainActivity extends Activity {
         final EntityPicker availability=new EntityPicker(l,R.string.availability_sensor,"binary_sensor",existing==null?"":existing.availabilityEntity,true);
         final CheckBox invertAvailability=new CheckBox(this);invertAvailability.setText(R.string.invert_availability);invertAvailability.setChecked(existing!=null&&existing.availabilityInverted);l.addView(invertAvailability);
         availability.onSelection=()->invertAvailability.setVisibility(availability.id.isEmpty()?android.view.View.GONE:android.view.View.VISIBLE);availability.onSelection.run();
+        final EntityPicker battery=new EntityPicker(l,R.string.battery_sensor,"sensor",existing==null?"":existing.batteryEntity,true);
+        contact.anchor=()->main.id;contact.role=EntitySuggestion.Role.CONTACT;
+        lock.anchor=()->main.id;lock.role=EntitySuggestion.Role.LOCK;
+        availability.anchor=()->main.id;availability.role=EntitySuggestion.Role.AVAILABILITY;
+        battery.anchor=()->main.id;battery.role=EntitySuggestion.Role.BATTERY;
         sensorHelp(l);
         CheckBox confirm=new CheckBox(this);confirm.setText(R.string.confirm);confirm.setChecked(existing==null||existing.confirmation);l.addView(confirm);
         CheckBox bio=new CheckBox(this);bio.setText(R.string.bio);bio.setChecked(existing!=null&&existing.biometric);l.addView(bio);
         TextView relayWarning=text(getString(R.string.relay_warning),12,WARN,false),scriptWarning=text(getString(R.string.script_warning),12,WARN,false);
         l.addView(relayWarning);l.addView(scriptWarning);
+        TextView helperWarning=text(getString(R.string.input_button_warning),12,WARN,false);l.addView(helperWarning);
         java.util.function.Consumer<DoorProfile.Type> warnings=type->{
             relayWarning.setVisibility(type==DoorProfile.Type.SWITCH?android.view.View.VISIBLE:android.view.View.GONE);
             scriptWarning.setVisibility(type==DoorProfile.Type.SCRIPT?android.view.View.VISIBLE:android.view.View.GONE);
+            helperWarning.setVisibility(type==DoorProfile.Type.INPUT_BUTTON?android.view.View.VISIBLE:android.view.View.GONE);
         };
         warnings.accept(initial);
         types.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
@@ -1073,7 +1093,7 @@ public final class MainActivity extends Activity {
             if(n.trim().isEmpty()||n.trim().length()>80){name.setError(getString(R.string.invalid));return;}
             if(!HaEntity.validId(main.id,type.domain())){error.setText(R.string.select_required);return;}
             try{
-                DoorProfile p=DoorProfile.live(existing==null?null:existing.id,n,type,confirm.isChecked(),bio.isChecked(),main.id,contact.id,lock.id,availability.id,iconValues[icons.getSelectedItemPosition()],invertContact.isChecked(),invertAvailability.isChecked());
+                DoorProfile p=DoorProfile.live(existing==null?null:existing.id,n,type,confirm.isChecked(),bio.isChecked(),main.id,contact.id,lock.id,availability.id,iconValues[icons.getSelectedItemPosition()],invertContact.isChecked(),invertAvailability.isChecked(),battery.id);
                 DoorList list=copy(current());if(existing==null)list.add(p);else list.update(p);if(commitDoors(list)){render();dialog.dismiss();}
             }catch(IllegalArgumentException e){error.setText(R.string.select_required);}
         });

@@ -186,6 +186,41 @@ public final class DoorListTest {
             };},body,permit::get);
             throw new AssertionError("write failure not propagated");
         }catch(java.io.IOException expected){check(opened.get()==1);}
+        // A helper button uses only the helper's press service and retains action guards.
+        DoorProfile helper=DoorProfile.live(null,"Test helper",DoorProfile.Type.INPUT_BUTTON,true,false,
+            "input_button.demo_gate","","","",DoorProfile.Icon.AUTO,false,false,"sensor.demo_gate_battery");
+        check(DoorAction.PRESS_HELPER.path(helper).equals("/api/services/input_button/press"));
+        check(DoorAction.PRESS_HELPER.supports("unknown",0)&&!DoorAction.PRESS_HELPER.supports("unavailable",0));
+        check(AccessStatus.device(new HaEntity(helper.entity,"","unknown"),helper.type)==AccessStatus.AVAILABLE);
+        try{DoorAction.PRESS.path(helper);throw new AssertionError();}catch(IllegalArgumentException expected){}
+        HaEntity battery=new HaEntity(helper.batteryEntity,"Battery","72.5",0,"battery","%");
+        check(battery.batteryPercent()==72.5&&EntitySuggestion.likely(helper.entity,battery,EntitySuggestion.Role.BATTERY));
+        check(!EntitySuggestion.likely("lock.other_gate",battery,EntitySuggestion.Role.BATTERY));
+        check(!EntitySuggestion.likely(helper.entity,new HaEntity("sensor.demo_gate_power","","99",0,"power","%"),EntitySuggestion.Role.BATTERY));
+        check(EntitySuggestion.likely(helper.entity,new HaEntity("binary_sensor.demo_gate_contact","","on",0,"door",""),EntitySuggestion.Role.CONTACT));
+        check(!EntitySuggestion.likely(helper.entity,new HaEntity("binary_sensor.demo_gate_motion","","on",0,"motion",""),EntitySuggestion.Role.CONTACT));
+        check(!EntitySuggestion.likely("lock.demo_other",battery,EntitySuggestion.Role.BATTERY));
+        for(String invalid:new String[]{"unknown","unavailable","NaN","Infinity","-1","101","2e1"," 10","0x20"})
+            check(new HaEntity("sensor.test_battery","",invalid,0,"battery","%").batteryPercent()==null);
+        check(new HaEntity("sensor.test_battery","","0",0,"battery","%").batteryPercent()==0);
+        check(new HaEntity("sensor.test_battery","","100",0,"battery","%").batteryPercent()==100);
+        check(new HaEntity("sensor.test_battery","","50",0,"battery","V").batteryPercent()==null);
+        DoorList helpers=new DoorList();helpers.add(helper);
+        BackupConfig upgraded=new BackupConfig(two.withDoors(helpers),"system",false,true,false);
+        DoorProfile helperRestored=BackupConfig.decode(upgraded.encode()).session.doors.all().get(0);
+        check(helperRestored.batteryEntity.equals(helper.batteryEntity)&&helperRestored.type==helper.type&&helperRestored.confirmation);
+        // Explicit fixture of the previous backup format, without a battery field.
+        java.io.ByteArrayOutputStream oldBytes=new java.io.ByteArrayOutputStream();
+        try(java.io.DataOutputStream oldOut=new java.io.DataOutputStream(oldBytes)){
+            oldOut.writeInt(1);oldOut.writeUTF("system");oldOut.writeBoolean(false);oldOut.writeBoolean(false);oldOut.writeBoolean(false);
+            oldOut.writeInt(1);oldOut.writeUTF("https://old.invalid");oldOut.writeUTF("abcdefghijklmnopqrstuvwxyz1234567890");oldOut.writeUTF("");
+            oldOut.writeInt(1);oldOut.writeUTF(reversed.id);oldOut.writeUTF(reversed.name);oldOut.writeUTF(reversed.type.name());
+            oldOut.writeBoolean(reversed.confirmation);oldOut.writeBoolean(reversed.biometric);
+            oldOut.writeUTF(reversed.entity);oldOut.writeUTF(reversed.contactEntity);oldOut.writeUTF(reversed.lockEntity);oldOut.writeUTF(reversed.availabilityEntity);
+            oldOut.writeUTF(reversed.icon.name());oldOut.writeBoolean(reversed.contactInverted);oldOut.writeBoolean(reversed.availabilityInverted);
+        }
+        DoorProfile oldRestored=BackupConfig.decode(oldBytes.toByteArray()).session.doors.all().get(0);
+        check(oldRestored.id.equals(reversed.id)&&oldRestored.batteryEntity.isEmpty()&&oldRestored.contactInverted);
         System.out.println("DoorList and security model tests passed");
     }
 }

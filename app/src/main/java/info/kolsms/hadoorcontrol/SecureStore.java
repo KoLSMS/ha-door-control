@@ -33,7 +33,7 @@ final class SecureStore {
         for(DoorProfile p:session.doors.all()){
             profiles.put(new JSONObject().put("id",p.id).put("name",p.name).put("type",p.type.name())
                 .put("confirm",p.confirmation).put("biometric",p.biometric).put("entity",p.entity).put("contact",p.contactEntity)
-                .put("lock",p.lockEntity).put("availability",p.availabilityEntity).put("icon",p.icon.name()).put("contact_inverted",p.contactInverted).put("availability_inverted",p.availabilityInverted));
+                .put("lock",p.lockEntity).put("availability",p.availabilityEntity).put("battery",p.batteryEntity).put("icon",p.icon.name()).put("contact_inverted",p.contactInverted).put("availability_inverted",p.availabilityInverted));
         }
         return new JSONObject().put("name",session.name).put("origin",session.credentials.origin).put("token",session.credentials.token).put("profiles",profiles);
     }
@@ -68,7 +68,7 @@ final class SecureStore {
         for(int i=0;i<profiles.length();i++){
             JSONObject o=profiles.getJSONObject(i);DoorProfile.Icon icon=DoorProfile.Icon.AUTO;
             try{icon=DoorProfile.Icon.valueOf(o.optString("icon","AUTO"));}catch(IllegalArgumentException ignored){}
-            list.add(DoorProfile.live(o.getString("id"),o.getString("name"),DoorProfile.Type.valueOf(o.getString("type")),o.getBoolean("confirm"),o.optBoolean("biometric",false),o.getString("entity"),o.getString("contact"),o.getString("lock"),o.getString("availability"),icon,o.optBoolean("contact_inverted",false),o.optBoolean("availability_inverted",false)));
+            list.add(DoorProfile.live(o.getString("id"),o.getString("name"),DoorProfile.Type.valueOf(o.getString("type")),o.getBoolean("confirm"),o.optBoolean("biometric",false),o.getString("entity"),o.getString("contact"),o.getString("lock"),o.getString("availability"),icon,o.optBoolean("contact_inverted",false),o.optBoolean("availability_inverted",false),o.optString("battery","")));
         }
         return new ServerProfiles(new HaCredentials(obj.getString("origin"),obj.getString("token")),list,obj.optString("name",""),Collections.emptyList());
     }
