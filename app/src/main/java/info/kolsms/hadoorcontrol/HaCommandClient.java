@@ -70,9 +70,11 @@ final class HaCommandClient {
             conn.setFixedLengthStreamingMode(body.length);
             if(!gate.allowed())throw new Problem(Failure.CANCELLED);
             sending=true;
-            try(OutputStream out=conn.getOutputStream()){
-                out.write(body);
-            }
+            // Acquiring the stream may block during DNS, TLS or connection setup.
+            // Recheck the original foreground authorization AFTER that wait.
+            final HttpsURLConnection request=conn;
+            if(!CommandTransmission.write(request::getOutputStream,body,gate::allowed))
+                throw new Problem(Failure.CANCELLED);
             int code=conn.getResponseCode();
             if(code>=200&&code<300)return;
             if(code==401||code==403)throw new Problem(Failure.AUTH);

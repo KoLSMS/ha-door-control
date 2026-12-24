@@ -167,6 +167,25 @@ public final class DoorListTest {
         check(!queue.disconnect()&&!queue.changed("lock.test",new HaEntity("lock.test","","unlocked")));
         check(queue.drain().disconnected);
         check(!queue.changed("lock.test",null));
+        // The socket may be obtained only after the user has left the foreground.
+        byte[] body={1,2,3};
+        java.io.ByteArrayOutputStream wire=new java.io.ByteArrayOutputStream();
+        java.util.concurrent.atomic.AtomicBoolean permit=new java.util.concurrent.atomic.AtomicBoolean(false);
+        check(!CommandTransmission.write(()->{throw new AssertionError("must not connect");},body,permit::get));
+        permit.set(true);
+        check(!CommandTransmission.write(()->{permit.set(false);return wire;},body,permit::get));
+        check(wire.size()==0);
+        permit.set(true);
+        check(CommandTransmission.write(()->wire,body,permit::get));
+        check(java.util.Arrays.equals(body,wire.toByteArray()));
+        // A failed write must propagate, not retry and risk a duplicate door command.
+        java.util.concurrent.atomic.AtomicInteger opened=new java.util.concurrent.atomic.AtomicInteger();
+        try{
+            CommandTransmission.write(()->{opened.incrementAndGet();return new java.io.OutputStream(){
+                @Override public void write(int b)throws java.io.IOException{throw new java.io.IOException("fixture");}
+            };},body,permit::get);
+            throw new AssertionError("write failure not propagated");
+        }catch(java.io.IOException expected){check(opened.get()==1);}
         System.out.println("DoorList and security model tests passed");
     }
 }

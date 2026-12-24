@@ -1,0 +1,48 @@
+name: Android quality checks
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+          log-accepted-android-sdk-licenses: false
+      - name: Install official Android SDK
+        run: |
+          sdk=$(sed -nE 's/^[[:space:]]*compileSdk ([0-9]+)$/\1/p' app/build.gradle)
+          sdkmanager "platforms;android-$sdk" "build-tools;$sdk.0.0"
+      - name: Model and security regression tests
+        run: bash scripts/test-model.sh
+      - name: Independently compile and verify the configured target SDK
+        run: bash scripts/verify-android-source.sh
+      - name: Record unsigned test APK and build provenance
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        run: |
+          cd build/ci-unsigned
+          sha256sum aligned.apk > SHA256SUMS.txt
+          printf '%s\n' "$GITHUB_SHA" > SOURCE_COMMIT.txt
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        with:
+          name: unsigned-test-apk
+          path: |
+            build/ci-unsigned/aligned.apk
+            build/ci-unsigned/SHA256SUMS.txt
+            build/ci-unsigned/SOURCE_COMMIT.txt
+          if-no-files-found: error
+          retention-days: 7
