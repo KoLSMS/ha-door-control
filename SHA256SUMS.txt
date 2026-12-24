@@ -1,1 +1,1 @@
-1ccdfd95abdf7fc1fa981913683df874406387ac5baa163711ae17327b3bb26f  HA-Door-Control-1.6.1.apk
+4505a95a1522463a195c7965354bf6e633ab98e05db7f9779d97abd64d2a7b0e  HA-Door-Control-2.0.0-rc.1.apk
