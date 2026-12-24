@@ -290,7 +290,6 @@ public final class MainActivity extends Activity {
         header(R.string.about,false);
         content.addView(text(getString(R.string.app_name),23,FG,true));gap(content,6);content.addView(text(versionLabel(),15,MUTED,false));
         gap(content,12);content.addView(text(getString(R.string.about_description),15,FG,false));gap(content,12);
-        content.addView(text(getString(R.string.read_only),14,MUTED,false));gap(content,12);
         Button source=btn("GitHub · Apache-2.0",false);source.setOnClickListener(v->{
             try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/KoLSMS/ha-door-control")));}
             catch(android.content.ActivityNotFoundException e){toast(R.string.browser_unavailable);}
@@ -606,11 +605,23 @@ public final class MainActivity extends Activity {
         if(COMMAND_RUNNING.get()||SystemClock.elapsedRealtime()-LAST_COMMAND.get()<2500){toast(R.string.command_blocked);return false;}
         return true;
     }
+    private int confirmationMessage(DoorAction action){
+        switch(action){
+            case PRESS:case OPEN_LOCK:case OPEN_COVER:return R.string.confirm_open;
+            case UNLOCK:return R.string.confirm_unlock;
+            case LOCK:return R.string.confirm_lock;
+            case SWITCH_ON:return R.string.confirm_relay;
+            case SCRIPT_RUN:return R.string.confirm_script;
+            case CLOSE_COVER:return R.string.confirm_close;
+            case STOP_COVER:return R.string.confirm_stop;
+            default:throw new IllegalArgumentException("Unrecognized action");
+        }
+    }
     private void chooseAction(DoorProfile p,DoorAction action){
         if(!canStart()||!hasWindowFocus()||actionDialog!=null)return;
         if(p.confirmation){
-            AlertDialog dialog=dialogBuilder().setTitle(getString(R.string.confirm_action,p.name,getString(actionLabel(action))))
-                .setMessage(R.string.confirm_real).setNegativeButton(R.string.cancel,null)
+            AlertDialog dialog=dialogBuilder().setTitle(p.name)
+                .setMessage(getString(confirmationMessage(action),p.name)).setNegativeButton(R.string.cancel,null)
                 .setPositiveButton(actionLabel(action),(d,w)->authorize(p,action)).create();
             actionDialog=dialog;dialog.setOnDismissListener(d->{if(actionDialog==dialog)actionDialog=null;});
             dialog.show();dialog.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
@@ -793,7 +804,7 @@ public final class MainActivity extends Activity {
                 intent.addCategory(android.content.Intent.CATEGORY_BROWSABLE);
                 // Only the validated origin and fixed path; never include the token or extras.
                 startActivity(intent);feedback.setText("");
-            }catch(android.content.ActivityNotFoundException|SecurityException err){feedback.setText(R.string.browser_unavailable);}
+            }catch(android.content.ActivityNotFoundException|SecurityException err){feedback.setText(R.string.token_browser_unavailable);}
         });
         // Protect the credential dialog before its first visible frame.
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);dialog.show();

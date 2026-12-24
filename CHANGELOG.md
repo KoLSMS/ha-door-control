@@ -2,6 +2,15 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 1.4.1
+
+- Clear, action-specific confirmation questions for opening, unlocking, locking, closing, stopping, and operating relays and scripts.
+- More natural German and English wording for setup, authentication, connection status, errors and action feedback. Actual device state remains explicitly unconfirmed when an action is accepted.
+- Removed redundant About text and duplicate settings heading; kept safety, privacy and optional sensor guidance.
+- No changes to command authorization, biometric checks, networking, stored settings or signing.
+
+**Deutsch:** Verständliche Sicherheitsabfragen für jede Aktion, kürzere App-Texte, bereinigte Einstellungen und weiterhin alle relevanten Sicherheits- und Datenschutzhinweise.
+
 ## 1.4.0
 
 - Optional foreground live status now reconnects automatically with five progressively delayed attempts. On loss, previously reported states are cleared. No polling or command retries.
