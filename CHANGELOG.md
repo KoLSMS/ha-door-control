@@ -2,6 +2,15 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 1.4.0
+
+- Optional foreground live status now reconnects automatically with five progressively delayed attempts. On loss, previously reported states are cleared. No polling or command retries.
+- Local error journal with up to 50 fixed technical categories and UTC timestamps, manual text export and deletion. Best-effort generic crash marker, without exception details.
+- Rounded dark/light dialogs, grouped settings, graphical icon previews and improved spacing and large-font readability.
+- Existing credentials, access profiles and command security remain unchanged.
+
+**Deutsch:** Automatische Wiederverbindung des Live-Status, lokales Fehlerprotokoll mit freiwilligem Export, modernisierte Dialoge, gruppierte Einstellungen, Symbolvorschau und bessere Lesbarkeit.
+
 ## 1.3.2
 
 - Required fields are clearly marked with an asterisk in access setup and new Home Assistant connections. Existing connections can keep their saved token.

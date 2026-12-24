@@ -137,4 +137,17 @@
     <string name="required_fields_legend">* Pflichtfeld</string>
     <string name="sensor_help_title">Sensorhinweise</string>
     <string name="sensor_help_body">Alle drei Sensorangaben sind freiwillig.\n\nTür-/Torkontakt: on bedeutet offen, off bedeutet geschlossen.\n\nSchlosszustand: Wähle eine Schlossentität, um den Verriegelungszustand anzuzeigen. Bei Smart Locks wird bereits die eigene Schlossentität verwendet.\n\nVerfügbarkeitssensor: on bedeutet erreichbar, off bedeutet nicht erreichbar. Wähle Sensoren mit der entsprechenden Zustandsbedeutung.</string>
+    <string name="section_connection">Verbindung</string>
+    <string name="section_accesses">Zugänge</string>
+    <string name="section_appearance">Darstellung</string>
+    <string name="section_support">Hilfe und Informationen</string>
+    <string name="live_retrying">Live-Status unterbrochen · Verbinde erneut…</string>
+    <string name="error_log">Fehlerprotokoll</string>
+    <string name="log_privacy">Bis zu 50 lokale technische Ereignisse. Keine Serveradressen, Token, Entitäts-IDs, Gerätenamen oder originalen Fehlermeldungen. Export ist freiwillig.</string>
+    <string name="log_empty">Keine Fehler aufgezeichnet.</string>
+    <string name="log_clear">Löschen</string>
+    <string name="log_clear_question">Lokales Fehlerprotokoll löschen?</string>
+    <string name="log_export">Exportieren</string>
+    <string name="log_exported">Fehlerprotokoll exportiert.</string>
+    <string name="log_export_failed">Fehlerprotokoll konnte nicht exportiert werden.</string>
 </resources>

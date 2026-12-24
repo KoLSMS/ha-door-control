@@ -3,6 +3,14 @@ package info.kolsms.hadoorcontrol;
 public final class DoorListTest {
     private static void check(boolean c){if(!c)throw new AssertionError();}
     public static void main(String[] args) {
+        LiveReconnectPolicy retry=new LiveReconnectPolicy();
+        for(long delay:new long[]{2000,5000,15000,30000,60000})check(retry.nextDelay()==delay);
+        check(retry.nextDelay()==-1);check(retry.nextDelay()==-1);retry.reset();check(retry.nextDelay()==2000);
+        String journal="https://example.invalid secret\n123 READ_AUTH\n123 NOT_ALLOWED\nname token";
+        check(DiagnosticHistory.sanitize(journal).equals("123 READ_AUTH"));
+        for(int i=0;i<60;i++)journal=DiagnosticHistory.append(journal,DiagnosticHistory.Code.LIVE_LOST,i);
+        check(journal.split("\n").length==50&&journal.startsWith("10 LIVE_LOST")&&journal.endsWith("59 LIVE_LOST"));
+        check(!journal.contains("secret")&&!journal.contains("example.invalid"));
         DoorList list=new DoorList();
         DoorProfile a=DoorProfile.live(null,"A",DoorProfile.Type.BUTTON,true,false,"button.test","","","");
         DoorProfile b=DoorProfile.live(null,"B",DoorProfile.Type.LOCK,true,false,"lock.test","","","");
