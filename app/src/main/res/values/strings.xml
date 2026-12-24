@@ -187,10 +187,10 @@
     <string name="widget_choose">Choose access for widget</string>
     <string name="widget_privacy">Your launcher will show the selected access name and its last known condition. This information may be visible to others. Tapping the widget only opens the app.</string>
     <string name="widget_no_access">No access points set up. Set up an access in HA Door Control first.</string>
-    <string name="widget_no_status">No recent status</string>
-    <string name="widget_unconfigured">Select an access in the widget settings</string>
+    <string name="widget_no_status">No status yet</string>
+    <string name="widget_unconfigured">Choose access</string>
     <string name="widget_open">Open app</string>
-    <string name="widget_last">Last reported: %1$s</string>
+    <string name="widget_last">As of: %1$s</string>
     <string name="widget_position">Position: %1$s</string>
     <string name="widget_lock">Lock: %1$s</string>
     <string name="widget_instructions">Press and hold a free area on your Android home screen, choose Widgets → HA Door Control and select an access. The widget shows the last reported status with its timestamp. Tap it to open the corresponding access in the app and refresh. No background polling or direct door actions.</string>

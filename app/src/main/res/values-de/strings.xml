@@ -187,10 +187,10 @@
     <string name="widget_choose">Zugang für Widget auswählen</string>
     <string name="widget_privacy">Dein Startbildschirm zeigt den Namen und zuletzt bekannten Zustand des gewählten Zugangs. Auch andere Personen könnten diese Angaben sehen. Tippen öffnet nur die App.</string>
     <string name="widget_no_access">Noch keine Zugänge eingerichtet. Richte zuerst einen Zugang in HA Door Control ein.</string>
-    <string name="widget_no_status">Noch kein aktueller Status</string>
-    <string name="widget_unconfigured">Zugang in den Widget-Einstellungen wählen</string>
+    <string name="widget_no_status">Noch kein Status</string>
+    <string name="widget_unconfigured">Zugang wählen</string>
     <string name="widget_open">App öffnen</string>
-    <string name="widget_last">Zuletzt gemeldet: %1$s</string>
+    <string name="widget_last">Stand: %1$s</string>
     <string name="widget_position">Tür/Tor: %1$s</string>
     <string name="widget_lock">Schloss: %1$s</string>
     <string name="widget_instructions">Halte eine freie Stelle auf deinem Android-Startbildschirm gedrückt, wähle Widgets → HA Door Control und einen Zugang. Das Widget zeigt den zuletzt gemeldeten Status mit Uhrzeit. Tippen öffnet den passenden Zugang und aktualisiert ihn in der App. Keine Hintergrundabfragen und keine direkten Türaktionen.</string>

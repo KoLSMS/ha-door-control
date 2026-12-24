@@ -1,18 +1,23 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:padding="12dp" android:background="@drawable/widget_background" android:gravity="center_vertical">
+    android:orientation="vertical" android:paddingHorizontal="8dp" android:paddingVertical="4dp"
+    android:background="@drawable/widget_background" android:gravity="center_vertical">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center_vertical">
-        <ImageView android:id="@+id/widget_icon" android:layout_width="28dp" android:layout_height="28dp"
+        <ImageView android:id="@+id/widget_icon" android:layout_width="17dp" android:layout_height="17dp"
             android:src="@drawable/door" android:contentDescription="@null" android:importantForAccessibility="no"/>
         <TextView android:id="@+id/widget_name" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-            android:layout_marginStart="8dp" android:text="@string/app_name" android:textColor="#EFF8F5" android:textSize="16sp"
-            android:textStyle="bold" android:maxLines="2" android:ellipsize="end"/>
+            android:layout_marginStart="5dp" android:text="@string/app_name" android:textColor="#EFF8F5" android:textSize="13sp"
+            android:textStyle="bold" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"/>
     </LinearLayout>
     <TextView android:id="@+id/widget_status" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="5dp" android:text="@string/widget_no_status" android:textColor="#EFF8F5" android:textSize="13sp"
-        android:maxLines="3" android:ellipsize="end"/>
+        android:layout_marginTop="2dp" android:text="@string/widget_no_status" android:textColor="#AEC2C5" android:textSize="12sp"
+        android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end"/>
+    <TextView android:id="@+id/widget_status_secondary" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#AEC2C5" android:textSize="12sp" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:visibility="gone"/>
     <TextView android:id="@+id/widget_time" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="5dp" android:text="@string/widget_open" android:textColor="#AEC2C5" android:textSize="11sp"
-        android:maxLines="2" android:ellipsize="end"/>
+        android:layout_marginTop="2dp" android:text="@string/widget_open" android:textColor="#AEC2C5" android:textSize="10sp"
+        android:includeFontPadding="false" android:maxLines="1"
+        android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="10sp" android:autoSizeStepGranularity="1sp"
+        android:ellipsize="end"/>
 </LinearLayout>

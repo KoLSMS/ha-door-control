@@ -2,6 +2,14 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 1.6.1
+
+- Compact 2 × 1 target widget with reduced padding, shorter status labels and an abbreviated last-reported timestamp.
+- Position and lock states use the same semantic colors as the app; accessibility descriptions retain the full state labels.
+- Widgets remain resizable and read-only; existing widget placements may need manual resizing in the launcher.
+
+**Deutsch:** Kleineres Zugangs-Widget mit kompakten Zuständen und passenden Statusfarben, weiterhin ohne direkte Türbefehle.
+
 ## 1.6.0
 
 - Configurable Android home-screen access widget with a timestamped, read-only snapshot of position, lock state or availability. Updates use existing foreground reads and live events; no scheduled polling or background commands.

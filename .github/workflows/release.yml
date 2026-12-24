@@ -36,24 +36,24 @@ jobs:
       - name: Checkout the separately signed public release asset
         uses: actions/checkout@v4
         with:
-          ref: 'cb5c06f19b856fecc3d37f4412746aeb226aad42'
+          ref: 'b90a3bd89bc15377f56e771cb639989801df1393'
           path: signed-assets
           persist-credentials: false
       - name: Verify the exact non-debuggable release APK
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp signed-assets/HA-Door-Control-1.6.0.apk dist/
-          apk=dist/HA-Door-Control-1.6.0.apk
-          echo '6e5e0a6b306a377c1774e7a3c539daf596c4e2e8066524df0280b878bc31846b  '"$apk" | sha256sum -c
+          cp signed-assets/HA-Door-Control-1.6.1.apk dist/
+          apk=dist/HA-Door-Control-1.6.1.apk
+          echo '1ccdfd95abdf7fc1fa981913683df874406387ac5baa163711ae17327b3bb26f  '"$apk" | sha256sum -c
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee /tmp/release-cert.txt
           grep -F '9bde948d33d0bffd70218555bd65fde414c47718346bedbf0a0682a972d25706' /tmp/release-cert.txt
-          "$tools/aapt2" dump badging "$apk" | grep -F "versionName='1.6.0'"
+          "$tools/aapt2" dump badging "$apk" | grep -F "versionName='1.6.1'"
           if "$tools/aapt2" dump badging "$apk" | grep -F 'application-debuggable'; then echo 'Debuggable APK rejected'; exit 1; fi
           "$tools/aapt2" dump permissions "$apk" | grep -F 'android.permission.USE_BIOMETRIC'
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
-          python3 scripts/release-notes.py 1.6.0 > dist/RELEASE_NOTES.md
+          python3 scripts/release-notes.py 1.6.1 > dist/RELEASE_NOTES.md
       - uses: actions/upload-artifact@v4
         with:
           name: signed-release
@@ -76,15 +76,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=v1.6.0
+          tag=v1.6.1
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'Release already exists; leaving assets unchanged.'
             exit 0
           fi
           (cd dist && sha256sum -c SHA256SUMS.txt)
-          gh release create "$tag" dist/HA-Door-Control-1.6.0.apk dist/SHA256SUMS.txt \
+          gh release create "$tag" dist/HA-Door-Control-1.6.1.apk dist/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'HA Door Control 1.6.0' --notes-file dist/RELEASE_NOTES.md
+            --title 'HA Door Control 1.6.1' --notes-file dist/RELEASE_NOTES.md
 
 
 

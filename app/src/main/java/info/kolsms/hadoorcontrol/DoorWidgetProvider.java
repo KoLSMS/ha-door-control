@@ -7,7 +7,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.widget.RemoteViews;
-import java.text.DateFormat;
+import java.text.SimpleDateFormat;
+import android.view.View;
 import java.util.*;
 
 /** No network or periodic work. The launcher receives only an opted-in label and read-only summary. */
@@ -66,20 +67,42 @@ public final class DoorWidgetProvider extends AppWidgetProvider {
             case UNLOCKING:return R.string.unlocking;default:return R.string.unknown;
         }
     }
-    private static String summary(Context c,WidgetSnapshot state){
-        if(state.availability!=AccessStatus.AVAILABLE)return c.getString(label(state.availability));
-        ArrayList<String> items=new ArrayList<>();
-        if(state.position!=null)items.add(c.getString(R.string.widget_position,c.getString(label(state.position))));
-        if(state.lock!=null)items.add(c.getString(R.string.widget_lock,c.getString(label(state.lock))));
-        return items.isEmpty()?c.getString(R.string.available):String.join("\n",items);
+    private static int statusColor(AccessStatus state){
+        return state.positive()?0xff70e3bd:state.error()?0xffff9999:0xffffd09b;
+    }
+    private static void statusLine(Context c,RemoteViews v,int view,AccessStatus state,int description){
+        String value=c.getString(label(state));v.setTextViewText(view,value);v.setTextColor(view,statusColor(state));
+        v.setContentDescription(view,description==0?value:c.getString(description,value));
+        v.setViewVisibility(view,View.VISIBLE);
+    }
+    private static void statusLines(Context c,RemoteViews v,String bound,WidgetSnapshot state){
+        v.setViewVisibility(R.id.widget_status_secondary,View.GONE);
+        if(state==null){
+            String value=c.getString(bound.isEmpty()?R.string.widget_unconfigured:R.string.widget_no_status);
+            v.setTextViewText(R.id.widget_status,value);v.setTextColor(R.id.widget_status,0xffaec2c5);v.setContentDescription(R.id.widget_status,value);return;
+        }
+        if(state.availability!=AccessStatus.AVAILABLE){
+            statusLine(c,v,R.id.widget_status,state.availability,0);return;
+        }
+        if(state.position!=null){
+            statusLine(c,v,R.id.widget_status,state.position,R.string.widget_position);
+            if(state.lock!=null)statusLine(c,v,R.id.widget_status_secondary,state.lock,R.string.widget_lock);
+        }else if(state.lock!=null)statusLine(c,v,R.id.widget_status,state.lock,R.string.widget_lock);
+        else statusLine(c,v,R.id.widget_status,state.availability,0);
+    }
+    private static String lastReported(Context c,long timestamp){
+        // Keep a date as well as a time so an old snapshot is not mistaken for today's reading.
+        String skeleton=android.text.format.DateFormat.is24HourFormat(c)?"MdHm":"Mdhma";
+        String pattern=android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(),skeleton);
+        return c.getString(R.string.widget_last,new SimpleDateFormat(pattern,Locale.getDefault()).format(new Date(timestamp)));
     }
     private static void render(Context c,AppWidgetManager m,int id,DoorProfile door,WidgetSnapshot state,long timestamp){
         String bound=binding(c,id);
         RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.door_widget);
         v.setTextViewText(R.id.widget_name,door==null?c.getString(R.string.app_name):door.name);
         v.setImageViewResource(R.id.widget_icon,door==null?R.drawable.door:AccessIcons.icon(door));
-        v.setTextViewText(R.id.widget_status,state==null?c.getString(bound.isEmpty()?R.string.widget_unconfigured:R.string.widget_no_status):summary(c,state));
-        v.setTextViewText(R.id.widget_time,timestamp==0?c.getString(R.string.widget_open):c.getString(R.string.widget_last,DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(timestamp))));
+        statusLines(c,v,bound,state);
+        v.setTextViewText(R.id.widget_time,timestamp==0?c.getString(R.string.widget_open):lastReported(c,timestamp));
         // Explicit immutable activity launch; no receiver, command action or mutable extras.
         PendingIntent open=PendingIntent.getActivity(c,id,AccessNavigation.open(c,bound),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         v.setOnClickPendingIntent(R.id.widget_root,open);m.updateAppWidget(id,v);
