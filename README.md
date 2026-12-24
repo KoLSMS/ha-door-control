@@ -104,7 +104,9 @@ The app is written in Java using the Android SDK, with no external runtime depen
 
 GitHub Actions runs automated tests and independently compiles the source. Published APKs are non-debuggable and signed separately using the project's dedicated signing key. Release workflows verify their certificate, version and SHA-256 checksum before publication. Signing keys and passwords are never committed. Reproducible-build support for possible future F-Droid distribution is being evaluated.
 
-Feedback, feature requests and bug reports are welcome through [GitHub Issues](https://github.com/KoLSMS/ha-door-control/issues). Do not include real tokens, private server addresses, sensitive entity IDs, raw device logs, signing material or personal screenshots in public reports.
+Read the [contribution guide](CONTRIBUTING.md) and [release quality checklist](docs/QUALITY.md) before proposing changes.
+
+Feedback, feature requests and bug reports are welcome through [GitHub Issues](https://github.com/KoLSMS/ha-door-control/issues). Do not include real tokens, private server addresses, sensitive entity IDs, raw device logs, signing material or personal screenshots in public reports. Report security vulnerabilities through the [private reporting channel](SECURITY.md).
 
 ## Releases and version history
 

@@ -1,6 +1,6 @@
-# Release quality / Release-Qualität
+# Release quality
 
-## 2.0.0 preparation
+## Release checklist
 
 This checklist is a release gate, not a claim that all checks have passed. The stable GitHub release remains available until a signed, tested successor is ready.
 
@@ -14,20 +14,18 @@ This checklist is a release gate, not a claim that all checks have passed. The s
 
 Current regression coverage includes command allowlists, cancellation before body transmission, no retry after a failed write, state interpretation, live update coalescing/reconnect, profile separation, portable backup encryption and widget targeting.
 
+## Version 2.1.0 validation
+
+The stable release follows maintainer acceptance of the 2.1.0 release candidate. Automated model and security regression checks and an independent official Android SDK 36 build were completed. The signed release was checked against the independently compiled payload, its signing certificate, version and checksum. This does not establish full device coverage or an independent security audit. The checklist above remains applicable to future releases.
+
 ## F-Droid feasibility
 
-The project uses the Apache-2.0 license, Java and Android SDK APIs, with no external runtime dependencies, advertising or tracking. A source build and reviewed metadata are required for an F-Droid submission. The current local release path uses ECJ while the CI verification path uses javac; byte-for-byte reproducibility across environments has not yet been established. A reproducible unsigned build verified against the existing signed APK would allow F-Droid to distribute the existing developer signature without disclosure of the private key. A separately signed F-Droid build would not be an in-place update for current GitHub users.
+The project uses the Apache-2.0 license, Java and Android SDK APIs, with no external runtime dependencies, advertising or tracking. A source build and reviewed metadata are required for an F-Droid submission. The 2.1.0 release uses the official Android SDK 36 and JDK 17 build from CI, with signing performed separately. The alternative local ECJ build is not the canonical stable build path. Reproducibility in independent F-Droid build environments has not yet been established. A reproducible unsigned build verified against the existing signed APK would allow F-Droid to distribute the existing developer signature without disclosure of the private key. A separately signed F-Droid build would not be an in-place update for current GitHub users.
 
 Official references: [inclusion policy](https://f-droid.org/docs/Inclusion_Policy/), [reproducible builds](https://f-droid.org/docs/Reproducible_Builds/), [Android 16 migration](https://developer.android.com/about/versions/16/behavior-changes-16).
 
 No F-Droid or Google Play submission is authorized by this checklist.
 
-## Deutsch
-
-Vor der Freigabe auf echten Geräten: Einrichtung, Aktualisierung ohne Neuinstallation, Verbindungsfehler, Live-Status und manuelles Aktualisieren, Bestätigungen, Biometrie, Abbruch beim App-Wechsel, Sicherung und Wiederherstellung sowie Schriftgröße, Zurück-Geste und das kompakte Widget prüfen. Statusmeldungen sind keine Garantie, dass die Tür tatsächlich bewegt wurde. Türbefehle nur an einem kontrollierten Testzugang ausprobieren.
-
-Für F-Droid ist ein reproduzierbarer Build mit unserer bestehenden Signatur sinnvoll. Andere Signaturen erfordern eine Neuinstallation. Private Schlüssel bleiben vertraulich. Es erfolgt keine Store-Einreichung.
-
-## Screenshots / Bildschirmfotos
+## Screenshots
 
 Capture only a fresh test installation connected to a synthetic test instance: empty setup, access overview, settings, confirmation dialog and compact widget. Use fictional names and entity IDs; hide server addresses, tokens, device notifications, personal launcher apps and real locations. Do not publish personal screenshots. Do not use fabricated screenshots as proof of testing.
