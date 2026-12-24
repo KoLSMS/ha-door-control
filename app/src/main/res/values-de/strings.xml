@@ -105,4 +105,7 @@
     <string name="reorder_hint">Halte den Griff gedrückt und ziehe den Zugang an die gewünschte Position. Alternativ nutze die Pfeile.</string>
     <string name="drag_access">Zugang zum Sortieren ziehen</string>
     <string name="about_description">Kostenlose Open-Source-App für Türen, Tore und smarte Schlösser in Home Assistant. Keine Werbung oder Tracking.</string>
+    <string name="status_lock">Schlosszustand</string>
+    <string name="status_position">Türstellung</string>
+    <string name="status_availability">Verfügbarkeit</string>
 </resources>

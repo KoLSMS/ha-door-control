@@ -180,8 +180,10 @@ public final class MainActivity extends Activity {
             LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);
             ImageView image=new ImageView(this);image.setImageResource(p.type==DoorProfile.Type.LOCK?R.drawable.apartment:R.drawable.door);image.setBackground(shape(0xff14392f,14));head.addView(image,new LinearLayout.LayoutParams(dp(54),dp(54)));
             LinearLayout titles=column();LinearLayout.LayoutParams tl=new LinearLayout.LayoutParams(0,-2,1);tl.leftMargin=dp(12);
-            titles.addView(text(p.name,21,FG,true));titles.addView(text(getString(label(p.type)),14,MUTED,false));head.addView(titles,tl);card.addView(head);gap(card,10);
-            renderStates(card,p);gap(card,12);renderActions(card,p);content.addView(card);gap(content,12);
+            titles.addView(text(p.name,21,FG,true));titles.addView(text(getString(label(p.type)),14,MUTED,false));head.addView(titles,tl);card.addView(head);
+            LinearLayout states=column();renderStates(states,p);
+            if(states.getChildCount()>0){gap(card,10);card.addView(states);}
+            gap(card,12);renderActions(card,p);content.addView(card);gap(content,12);
         }
     }
     private void settingsRow(int title,String subtitle,boolean enabled,Runnable action){
@@ -272,28 +274,33 @@ public final class MainActivity extends Activity {
     private void move(String id,int d){if(busy||page!=Page.MANAGE)return;DoorList list=copy(current());list.move(id,d);if(commitDoors(list))render();}
     private void reorder(String source,String target){DoorList list=copy(current());if(list.reorder(source,target)&&commitDoors(list))render();}
     private HaEntity entity(String id){for(HaEntity e:entities)if(e.id.equals(id))return e;return null;}
-    private String status(String id,String kind){
-        HaEntity e=entity(id);if(e==null)return getString(R.string.unknown);
-        if("unavailable".equals(e.state))return getString(R.string.unavailable);
-        if(e.unavailable())return getString(R.string.unknown);
-        switch(kind){
-            case "contact":return "on".equals(e.state)?getString(R.string.open_state):"off".equals(e.state)?getString(R.string.closed):getString(R.string.unknown);
-            case "availability":return "on".equals(e.state)?getString(R.string.available):"off".equals(e.state)?getString(R.string.unavailable):getString(R.string.unknown);
-            case "lock":switch(e.state){
-                case "locked":return getString(R.string.locked);case "unlocked":return getString(R.string.unlocked);
-                case "jammed":return getString(R.string.jammed);case "open":return getString(R.string.open_state);
-                case "opening":return getString(R.string.opening);case "locking":return getString(R.string.locking);case "unlocking":return getString(R.string.unlocking);default:return getString(R.string.unknown);}
-            case "cover":switch(e.state){case "open":return getString(R.string.open_state);case "closed":return getString(R.string.closed);case "opening":return getString(R.string.opening);case "closing":return getString(R.string.closing);default:return getString(R.string.unknown);}
-            default:return getString(R.string.available);
+    private int stateLabel(AccessStatus state){
+        switch(state){
+            case AVAILABLE:return R.string.available;case UNAVAILABLE:return R.string.unavailable;
+            case OPEN:return R.string.open_state;case CLOSED:return R.string.closed;
+            case LOCKED:return R.string.locked;case UNLOCKED:return R.string.unlocked;
+            case JAMMED:return R.string.jammed;case OPENING:return R.string.opening;
+            case CLOSING:return R.string.closing;case LOCKING:return R.string.locking;
+            case UNLOCKING:return R.string.unlocking;default:return R.string.unknown;
         }
     }
+    private void stateRow(LinearLayout card,int label,AccessStatus state){
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.TOP);
+        TextView name=text(getString(label),14,MUTED,false);
+        TextView value=text(getString(stateLabel(state)),14,state.positive()?GREEN:WARN,true);
+        value.setGravity(Gravity.END);
+        row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(0,-2,1);size.leftMargin=dp(8);
+        row.addView(value,size);card.addView(row);
+    }
     private void renderStates(LinearLayout card,DoorProfile p){
-        card.addView(text(getString(R.string.device_status)+": "+status(p.entity,"device"),14,FG,false));
+        AccessStatus device=AccessStatus.device(entity(p.entity),p.type);
+        if(device!=AccessStatus.AVAILABLE)stateRow(card,R.string.device_status,device);
         String lock=p.type==DoorProfile.Type.LOCK?p.entity:p.lockEntity;
-        if(!lock.isEmpty())card.addView(text(getString(R.string.lock_sensor)+": "+status(lock,"lock"),14,FG,true));
-        if(!p.contactEntity.isEmpty())card.addView(text(getString(R.string.contact)+": "+status(p.contactEntity,"contact"),14,FG,true));
-        else if(p.type==DoorProfile.Type.COVER)card.addView(text(status(p.entity,"cover"),14,FG,true));
-        if(!p.availabilityEntity.isEmpty())card.addView(text(getString(R.string.availability_sensor)+": "+status(p.availabilityEntity,"availability"),14,MUTED,false));
+        if(!lock.isEmpty())stateRow(card,R.string.status_lock,AccessStatus.lock(entity(lock)));
+        if(!p.contactEntity.isEmpty())stateRow(card,R.string.status_position,AccessStatus.contact(entity(p.contactEntity)));
+        else if(p.type==DoorProfile.Type.COVER)stateRow(card,R.string.status_position,AccessStatus.cover(entity(p.entity)));
+        if(!p.availabilityEntity.isEmpty())stateRow(card,R.string.status_availability,AccessStatus.availability(entity(p.availabilityEntity)));
     }
     private int actionLabel(DoorAction action){
         switch(action){
@@ -301,6 +308,16 @@ public final class MainActivity extends Activity {
             case UNLOCK:return R.string.unlock_action;case LOCK:return R.string.lock_action;
             case SWITCH_ON:return R.string.relay_on;case SCRIPT_RUN:return R.string.run_script;
             default:return R.string.close_cover;
+        }
+    }
+    private int actionIcon(DoorAction action){
+        switch(action){
+            case UNLOCK:return R.drawable.ic_unlock;
+            case LOCK:return R.drawable.ic_lock;
+            case CLOSE_COVER:return R.drawable.ic_close;
+            case SWITCH_ON:return R.drawable.ic_power;
+            case SCRIPT_RUN:return R.drawable.ic_play;
+            default:return R.drawable.ic_open;
         }
     }
     private void renderActions(LinearLayout card,DoorProfile p){
@@ -313,18 +330,36 @@ public final class MainActivity extends Activity {
             default:actions=new DoorAction[]{DoorAction.OPEN_COVER,DoorAction.CLOSE_COVER};
         }
         HaEntity state=entity(p.entity);
-        boolean first=true;
+        List<DoorAction> shown=new ArrayList<>();
         for(DoorAction action:actions){
             if(action==DoorAction.OPEN_LOCK&&state!=null&&(state.features&1)==0){
-                card.addView(text(getString(R.string.lock_open_unavailable),12,WARN,false));continue;
+                card.addView(text(getString(R.string.lock_open_unavailable),12,WARN,false));gap(card,6);continue;
             }
             if((action==DoorAction.OPEN_COVER||action==DoorAction.CLOSE_COVER)&&state!=null&&!action.supports(state.state,state.features))continue;
-            if(!first)gap(card,6);first=false;
-            Button b=btn(getString(actionLabel(action)),action==DoorAction.PRESS||action==DoorAction.OPEN_LOCK||action==DoorAction.OPEN_COVER);
+            shown.add(action);
+        }
+        if(shown.isEmpty())return;
+        // Keep full-size touch targets and readable labels at large accessibility font sizes.
+        float usable=getResources().getConfiguration().screenWidthDp-72;
+        boolean horizontal=shown.size()>1&&usable>=shown.size()*88*Math.max(1f,getResources().getConfiguration().fontScale)+6*(shown.size()-1);
+        LinearLayout group=new LinearLayout(this);group.setOrientation(horizontal?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
+        for(int i=0;i<shown.size();i++){
+            DoorAction action=shown.get(i);
+            boolean primary=action==DoorAction.PRESS||action==DoorAction.OPEN_LOCK||action==DoorAction.OPEN_COVER;
+            Button b=btn(getString(actionLabel(action)),primary);
             b.setFilterTouchesWhenObscured(true);b.setEnabled(!busy&&!COMMAND_RUNNING.get());
             b.setContentDescription(p.name+" · "+getString(actionLabel(action)));
-            b.setOnClickListener(v->chooseAction(p,action));card.addView(b);
+            b.setOnClickListener(v->chooseAction(p,action));
+            b.setMinWidth(0);b.setMinimumWidth(0);b.setTextSize(14);b.setGravity(Gravity.CENTER);
+            b.setPadding(dp(6),dp(10),dp(6),dp(10));
+            b.setCompoundDrawablePadding(dp(5));
+            b.setCompoundDrawablesWithIntrinsicBounds(0,actionIcon(action),0,0);
+            b.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(primary?0xff12382e:FG));
+            LinearLayout.LayoutParams size=horizontal?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,-2);
+            if(i>0){if(horizontal)size.leftMargin=dp(6);else size.topMargin=dp(6);}
+            group.addView(b,size);
         }
+        card.addView(group,new LinearLayout.LayoutParams(-1,-2));
     }
     private boolean deviceLocked(){
         KeyguardManager k=getSystemService(KeyguardManager.class);

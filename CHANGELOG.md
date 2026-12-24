@@ -2,6 +2,15 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 1.2.0
+
+- Compact status rows with clear, localized labels and color-coded values.
+- No default “reachable” claim: device problems remain visible; only configured optional status sources are displayed.
+- Smart lock and gate actions appear side by side with icons when space permits; accessible stacked layout at larger font sizes.
+- Existing access profiles, credentials and security checks remain unchanged.
+
+**Deutsch:** Übersichtliche Statusanzeige ohne technische Zusätze oder pauschale Erreichbarkeitsmeldung. Öffnen, Entriegeln und Verriegeln stehen platzsparend nebeneinander; bei großen Schriftgrößen bleiben die Tasten gut bedienbar.
+
 ## 1.1.0
 
 - Minimal access overview: control and current status only.

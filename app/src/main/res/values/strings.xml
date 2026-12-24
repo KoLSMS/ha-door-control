@@ -105,4 +105,7 @@
     <string name="reorder_hint">Hold the handle and drag the access point to the desired position, or use the arrows.</string>
     <string name="drag_access">Drag access point to reorder</string>
     <string name="about_description">Free, open-source app for doors, gates and smart locks in Home Assistant. No ads or tracking.</string>
+    <string name="status_lock">Lock state</string>
+    <string name="status_position">Door / gate position</string>
+    <string name="status_availability">Availability</string>
 </resources>

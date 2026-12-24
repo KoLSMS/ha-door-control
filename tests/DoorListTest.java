@@ -50,6 +50,19 @@ public final class DoorListTest {
         check(!DoorAction.CLOSE_COVER.supports("open",1));
         try{DoorAction.PRESS.path(live);throw new AssertionError();}catch(IllegalArgumentException expected){}
         check(DoorAction.PRESS.path(a).equals("/api/services/button/press"));
+        check(AccessStatus.device(null,DoorProfile.Type.LOCK)==AccessStatus.UNKNOWN);
+        check(AccessStatus.device(new HaEntity("button.test","","unknown"),DoorProfile.Type.BUTTON)==AccessStatus.AVAILABLE);
+        check(AccessStatus.device(new HaEntity("button.test","","unavailable"),DoorProfile.Type.BUTTON)==AccessStatus.UNAVAILABLE);
+        check(AccessStatus.lock(new HaEntity("lock.test","","unlocked"))==AccessStatus.UNLOCKED);
+        check(AccessStatus.lock(new HaEntity("lock.test","","locked")).positive());
+        check(AccessStatus.lock(new HaEntity("lock.test","","jammed"))==AccessStatus.JAMMED);
+        check(AccessStatus.contact(new HaEntity("binary_sensor.test","","off"))==AccessStatus.CLOSED);
+        check(AccessStatus.contact(new HaEntity("binary_sensor.test","","on"))==AccessStatus.OPEN);
+        check(AccessStatus.contact(null)==AccessStatus.UNKNOWN);
+        check(AccessStatus.availability(new HaEntity("binary_sensor.test","","off"))==AccessStatus.UNAVAILABLE);
+        check(AccessStatus.availability(new HaEntity("binary_sensor.test","","on"))==AccessStatus.AVAILABLE);
+        check(AccessStatus.cover(new HaEntity("cover.test","","closing"))==AccessStatus.CLOSING);
+        check(!AccessStatus.UNKNOWN.positive()&&!AccessStatus.UNLOCKED.positive());
         System.out.println("DoorList and security model tests passed");
     }
 }
