@@ -26,7 +26,7 @@ import java.text.DateFormat;
 
 /** Only foreground, explicitly authorized actions can write. */
 public final class MainActivity extends Activity {
-    private static final int BG=0xff101d24,CARD=0xff1a2c34,FG=0xffeff8f5,MUTED=0xffaec2c5,GREEN=0xff70e3bd,WARN=0xffffd09b;
+    private static final int BG=0xff101d24,CARD=0xff1a2c34,FG=0xffeff8f5,MUTED=0xffaec2c5,GREEN=0xff70e3bd,WARN=0xffffd09b,ERROR=0xffff9999;
     private SecureStore.Session session;
     private boolean busy,refreshing;
     private enum Page { HOME, SETTINGS, MANAGE, ABOUT }
@@ -287,7 +287,7 @@ public final class MainActivity extends Activity {
     private void stateRow(LinearLayout card,int label,AccessStatus state){
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.TOP);
         TextView name=text(getString(label),14,MUTED,false);
-        TextView value=text(getString(stateLabel(state)),14,state.positive()?GREEN:WARN,true);
+        TextView value=text(getString(stateLabel(state)),14,state.positive()?GREEN:state.error()?ERROR:WARN,true);
         value.setGravity(Gravity.END);
         row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
         LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(0,-2,1);size.leftMargin=dp(8);
@@ -345,8 +345,11 @@ public final class MainActivity extends Activity {
         LinearLayout group=new LinearLayout(this);group.setOrientation(horizontal?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);
         for(int i=0;i<shown.size();i++){
             DoorAction action=shown.get(i);
-            boolean primary=action==DoorAction.PRESS||action==DoorAction.OPEN_LOCK||action==DoorAction.OPEN_COVER;
-            Button b=btn(getString(actionLabel(action)),primary);
+            // Neutral action buttons: colors communicate reported states, not commands.
+            Button b=btn(getString(actionLabel(action)),false);
+            b.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x33ffffff),
+                shape(0xff30464c,12),shape(0xffffffff,12)));
             b.setFilterTouchesWhenObscured(true);b.setEnabled(!busy&&!COMMAND_RUNNING.get());
             b.setContentDescription(p.name+" · "+getString(actionLabel(action)));
             b.setOnClickListener(v->chooseAction(p,action));
@@ -354,7 +357,7 @@ public final class MainActivity extends Activity {
             b.setPadding(dp(6),dp(10),dp(6),dp(10));
             b.setCompoundDrawablePadding(dp(5));
             b.setCompoundDrawablesWithIntrinsicBounds(0,actionIcon(action),0,0);
-            b.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(primary?0xff12382e:FG));
+            b.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(FG));
             LinearLayout.LayoutParams size=horizontal?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,-2);
             if(i>0){if(horizontal)size.leftMargin=dp(6);else size.topMargin=dp(6);}
             group.addView(b,size);

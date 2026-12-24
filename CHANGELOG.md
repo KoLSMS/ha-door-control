@@ -2,6 +2,14 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 1.2.1
+
+- All access action buttons use the same neutral background and brief touch feedback, so no command appears active at rest.
+- Mint indicates positive states, orange indicates open, unlocked, transitional or unknown states, and red indicates unavailable or jammed devices.
+- Layout, command handling, security checks and saved settings are unchanged.
+
+**Deutsch:** Einheitlich graue Bedienknöpfe mit kurzer Berührungsrückmeldung. Mintgrün und Orange bleiben den Statuswerten vorbehalten; nicht erreichbare oder blockierte Geräte werden rot dargestellt.
+
 ## 1.2.0
 
 - Compact status rows with clear, localized labels and color-coded values.

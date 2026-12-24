@@ -6,6 +6,7 @@ enum AccessStatus {
     JAMMED, OPENING, CLOSING, LOCKING, UNLOCKING;
 
     boolean positive(){return this==AVAILABLE||this==CLOSED||this==LOCKED;}
+    boolean error(){return this==UNAVAILABLE||this==JAMMED;}
     private static AccessStatus missing(HaEntity e){
         if(e==null||e.state==null||e.state.isEmpty()||"unknown".equals(e.state))return UNKNOWN;
         if("unavailable".equals(e.state))return UNAVAILABLE;

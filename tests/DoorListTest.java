@@ -63,6 +63,8 @@ public final class DoorListTest {
         check(AccessStatus.availability(new HaEntity("binary_sensor.test","","on"))==AccessStatus.AVAILABLE);
         check(AccessStatus.cover(new HaEntity("cover.test","","closing"))==AccessStatus.CLOSING);
         check(!AccessStatus.UNKNOWN.positive()&&!AccessStatus.UNLOCKED.positive());
+        check(AccessStatus.UNAVAILABLE.error()&&AccessStatus.JAMMED.error());
+        check(!AccessStatus.UNKNOWN.error()&&!AccessStatus.OPEN.error()&&!AccessStatus.LOCKED.error());
         System.out.println("DoorList and security model tests passed");
     }
 }
