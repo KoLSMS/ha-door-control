@@ -29,6 +29,9 @@ public final class MainActivity extends Activity {
     private static final int BG=0xff101d24,CARD=0xff1a2c34,FG=0xffeff8f5,MUTED=0xffaec2c5,GREEN=0xff70e3bd,WARN=0xffffd09b;
     private SecureStore.Session session;
     private boolean busy,refreshing;
+    private enum Page { HOME, SETTINGS, MANAGE, ABOUT }
+    private Page page=Page.HOME;
+    private android.window.OnBackInvokedCallback backCallback;
     private PullRefresh pull;
     private FrameLayout refreshIndicator;
     private volatile boolean visible,resumed,commandPending;
@@ -51,6 +54,8 @@ public final class MainActivity extends Activity {
         // Retire only old simulation preferences; the encrypted real configuration is separate.
         getPreferences(MODE_PRIVATE).edit().remove("demo_selected").remove("demo_profiles").remove("live_mode").apply();
         pull=new PullRefresh(dp(12),dp(64));
+        if(b!=null)try{page=Page.valueOf(b.getString("page","HOME"));}catch(IllegalArgumentException ignored){}
+        if(page==Page.MANAGE&&session==null)page=Page.SETTINGS;
         scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
         content=column();scroll.addView(content);
         FrameLayout root=new FrameLayout(this);root.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
@@ -66,8 +71,9 @@ public final class MainActivity extends Activity {
             content.setPadding(dp(20)+in.left,dp(22)+in.top,dp(20)+in.right,dp(22)+in.bottom);
             indicatorParams.topMargin=in.top+dp(8);refreshIndicator.setLayoutParams(indicatorParams);return i;
         });
-        render();
+        render();updateBackNavigation();
     }
+    @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putString("page",page.name());}
     @Override protected void onStart(){super.onStart();visible=true;if(connectionForm==null)refresh();}
     @Override protected void onResume(){super.onResume();resumed=true;if(content!=null)render();}
     @Override protected void onPause(){
@@ -81,7 +87,27 @@ public final class MainActivity extends Activity {
         if(biometricCancel!=null){biometricCancel.cancel();biometricCancel=null;}
         entities=Collections.emptyList();connectionStatus="";super.onStop();
     }
-    @Override protected void onDestroy(){worker.shutdown();super.onDestroy();}
+    @Override protected void onDestroy(){
+        if(android.os.Build.VERSION.SDK_INT>=33&&backCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+        worker.shutdown();super.onDestroy();
+    }
+    @Override public void onBackPressed(){if(page!=Page.HOME)backPage();else super.onBackPressed();}
+    private void updateBackNavigation(){
+        if(android.os.Build.VERSION.SDK_INT>=33){
+            if(page!=Page.HOME&&backCallback==null){
+                backCallback=this::backPage;
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,backCallback);
+            }else if(page==Page.HOME&&backCallback!=null){
+                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);backCallback=null;
+            }
+        }
+    }
+    private void backPage(){showPage(page==Page.SETTINGS?Page.HOME:Page.SETTINGS);}
+    private void showPage(Page next){
+        if(next==Page.MANAGE&&session==null)return;
+        if(next!=Page.HOME&&busy&&!refreshing)return;
+        page=next;pull.cancel();if(!refreshing)hideRefreshIndicator();render();scroll.scrollTo(0,0);updateBackNavigation();
+    }
     private DoorList copy(DoorList d){DoorList c=new DoorList();for(DoorProfile p:d.all())c.add(p);return c;}
     private DoorList current(){return session==null?new DoorList():session.doors;}
     private boolean commitDoors(DoorList updated){
@@ -91,7 +117,7 @@ public final class MainActivity extends Activity {
     }
     private void resetConnectionView(){
         generation++;busy=false;refreshing=false;pull.cancel();hideRefreshIndicator();
-        actionStatus="";entities=Collections.emptyList();connectionStatus="";render();
+        actionStatus="";entities=Collections.emptyList();connectionStatus="";showPage(Page.HOME);
     }
     private GradientDrawable shape(int color,int radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));return g;}
     private TextView text(String value,int sp,int color,boolean bold){
@@ -107,37 +133,123 @@ public final class MainActivity extends Activity {
         switch(type){case BUTTON:return R.string.button_type;case LOCK:return R.string.lock_type;case SWITCH:return R.string.switch_type;case SCRIPT:return R.string.script_type;default:return R.string.cover_type;}
     }
     private void toast(int id){Toast.makeText(this,id,Toast.LENGTH_LONG).show();}
+    private ImageButton iconButton(int resource,int description){
+        ImageButton button=new ImageButton(this);button.setImageResource(resource);button.setImageTintList(android.content.res.ColorStateList.valueOf(FG));
+        button.setPadding(dp(12),dp(12),dp(12),dp(12));button.setBackground(shape(0xff30464c,12));
+        button.setContentDescription(getString(description));return button;
+    }
+    private void header(int title,boolean home){
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
+        if(!home){
+            ImageButton back=iconButton(R.drawable.ic_back,R.string.back);back.setOnClickListener(v->backPage());
+            row.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        }
+        TextView heading=text(getString(title),home?28:25,FG,true);LinearLayout.LayoutParams titleSize=new LinearLayout.LayoutParams(0,-2,1);
+        if(!home)titleSize.leftMargin=dp(12);row.addView(heading,titleSize);
+        if(home){
+            ImageButton settings=iconButton(R.drawable.ic_settings,R.string.settings);settings.setEnabled(!busy||refreshing);
+            settings.setOnClickListener(v->showPage(Page.SETTINGS));row.addView(settings,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        }
+        content.addView(row);gap(content,12);
+    }
     private void render(){
         content.removeAllViews();
-        content.addView(text(getString(R.string.app_name),30,FG,true));gap(content,8);
+        switch(page){
+            case SETTINGS:renderSettings();return;
+            case MANAGE:renderManage();return;
+            case ABOUT:renderAbout();return;
+            default:break;
+        }
+        header(R.string.app_name,true);
         if(session==null){renderUnconfigured();return;}
-        content.addView(text(connectionStatus.isEmpty()?getString(R.string.not_connected):connectionStatus,14,MUTED,false));
-        gap(content,8);
-        LinearLayout toolsRow=new LinearLayout(this);
-        Button refresh=btn(getString(R.string.refresh),false);refresh.setEnabled(!busy);refresh.setOnClickListener(v->refresh());toolsRow.addView(refresh,new LinearLayout.LayoutParams(0,-2,1));
-        Button setup=btn(getString(R.string.connection),false);setup.setEnabled(!busy);setup.setOnClickListener(v->connectionDialog());LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(8);toolsRow.addView(setup,lp);content.addView(toolsRow);
+        TextView connection=text(connectionStatus.isEmpty()?getString(R.string.not_connected):connectionStatus,14,MUTED,false);
+        // Keep a keyboard/TalkBack-accessible refresh action in the status line.
+        connection.setContentDescription(connection.getText()+". "+getString(R.string.refresh));
+        connection.setOnClickListener(v->refresh());connection.setEnabled(!busy);connection.setMinHeight(dp(40));connection.setGravity(Gravity.CENTER_VERTICAL);
+        content.addView(connection);
         if(!actionStatus.isEmpty()){gap(content,10);content.addView(text(actionStatus,14,WARN,true));}
-        gap(content,22);content.addView(text(getString(R.string.my_doors),22,FG,true));gap(content,12);
+        gap(content,12);content.addView(text(getString(R.string.my_doors),22,FG,true));gap(content,12);
         List<DoorProfile> list=current().all();
-        if(list.isEmpty()){content.addView(emptyCard(R.string.empty_live));gap(content,12);}
-        for(int i=0;i<list.size();i++){
-            DoorProfile p=list.get(i);LinearLayout card=column();card.setPadding(dp(16),dp(16),dp(16),dp(16));card.setBackground(shape(CARD,20));
+        if(list.isEmpty()){
+            LinearLayout empty=emptyCard(R.string.empty_live);gap(empty,16);
+            Button manage=btn(getString(R.string.manage_accesses),true);manage.setEnabled(!busy);manage.setOnClickListener(v->showPage(Page.MANAGE));
+            empty.addView(manage,new LinearLayout.LayoutParams(-1,-2));content.addView(empty);
+        }
+        for(DoorProfile p:list){
+            LinearLayout card=column();card.setPadding(dp(16),dp(16),dp(16),dp(16));card.setBackground(shape(CARD,20));
             LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);
             ImageView image=new ImageView(this);image.setImageResource(p.type==DoorProfile.Type.LOCK?R.drawable.apartment:R.drawable.door);image.setBackground(shape(0xff14392f,14));head.addView(image,new LinearLayout.LayoutParams(dp(54),dp(54)));
             LinearLayout titles=column();LinearLayout.LayoutParams tl=new LinearLayout.LayoutParams(0,-2,1);tl.leftMargin=dp(12);
             titles.addView(text(p.name,21,FG,true));titles.addView(text(getString(label(p.type)),14,MUTED,false));head.addView(titles,tl);card.addView(head);gap(card,10);
-            renderStates(card,p);gap(card,12);renderActions(card,p);
-            gap(card,8);
-            LinearLayout tools=new LinearLayout(this);
-            Button edit=btn(getString(R.string.edit),false);edit.setEnabled(!busy);edit.setOnClickListener(v->editor(p));tools.addView(edit,new LinearLayout.LayoutParams(0,-2,1));
-            Button up=btn("↑",false);up.setContentDescription(getString(R.string.move_up));up.setEnabled(i>0&&!busy);up.setOnClickListener(v->move(p.id,-1));
-            Button down=btn("↓",false);down.setContentDescription(getString(R.string.move_down));down.setEnabled(i+1<list.size()&&!busy);down.setOnClickListener(v->move(p.id,1));
-            for(Button b:new Button[]{up,down}){LinearLayout.LayoutParams k=new LinearLayout.LayoutParams(dp(48),-2);k.leftMargin=dp(6);tools.addView(b,k);}
-            card.addView(tools);content.addView(card);gap(content,12);
+            renderStates(card,p);gap(card,12);renderActions(card,p);content.addView(card);gap(content,12);
+        }
+    }
+    private void settingsRow(int title,String subtitle,boolean enabled,Runnable action){
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(16),dp(15),dp(16),dp(15));row.setBackground(shape(CARD,16));
+        LinearLayout labels=column();labels.addView(text(getString(title),17,FG,true));
+        if(!subtitle.isEmpty()){gap(labels,4);labels.addView(text(subtitle,13,MUTED,false));}
+        row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));TextView arrow=text("›",26,MUTED,false);arrow.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);row.addView(arrow);
+        row.setEnabled(enabled);row.setAlpha(enabled?1f:0.55f);row.setOnClickListener(v->{if(enabled)action.run();});row.setEnabled(enabled);
+        content.addView(row);gap(content,12);
+    }
+    private void renderSettings(){
+        header(R.string.settings,false);
+        settingsRow(R.string.connection,session==null?getString(R.string.not_configured):connectionStatus.isEmpty()?getString(R.string.not_connected):connectionStatus,!busy,()->connectionDialog());
+        settingsRow(R.string.manage_accesses,session==null?getString(R.string.connect):getString(R.string.access_count,current().all().size()),session!=null&&!busy,()->showPage(Page.MANAGE));
+        if(session!=null)settingsRow(R.string.refresh,"",!busy,()->refresh());
+        settingsRow(R.string.about,getString(R.string.version),true,()->showPage(Page.ABOUT));
+    }
+    private void renderManage(){
+        header(R.string.manage_accesses,false);
+        if(session==null){settingsRow(R.string.connect,"",!busy,()->connectionDialog());return;}
+        List<DoorProfile> list=current().all();
+        if(list.isEmpty()){content.addView(emptyCard(R.string.empty_live));gap(content,12);}
+        else if(list.size()>1){content.addView(text(getString(R.string.reorder_hint),13,MUTED,false));gap(content,12);}
+        for(int i=0;i<list.size();i++){
+            DoorProfile p=list.get(i);LinearLayout card=column();card.setPadding(dp(16),dp(14),dp(16),dp(14));card.setBackground(shape(CARD,16));
+            LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout names=column();names.addView(text(p.name,18,FG,true));names.addView(text(getString(label(p.type))+" · "+p.entity,13,MUTED,false));
+            head.addView(names,new LinearLayout.LayoutParams(0,-2,1));
+            if(list.size()>1){
+                ImageButton drag=iconButton(R.drawable.ic_drag,R.string.drag_access);drag.setEnabled(!busy);
+                drag.setOnLongClickListener(v->!busy&&page==Page.MANAGE&&v.startDragAndDrop(android.content.ClipData.newPlainText("",""),new android.view.View.DragShadowBuilder(card),p.id,0));
+                head.addView(drag,new LinearLayout.LayoutParams(dp(48),dp(48)));
+                card.setOnDragListener((v,event)->{
+                    if(!(event.getLocalState() instanceof String)||page!=Page.MANAGE||busy)return false;
+                    switch(event.getAction()){
+                        case android.view.DragEvent.ACTION_DRAG_STARTED:return true;
+                        case android.view.DragEvent.ACTION_DRAG_ENTERED:card.setBackground(shape(0xff30464c,16));return true;
+                        case android.view.DragEvent.ACTION_DRAG_EXITED:case android.view.DragEvent.ACTION_DRAG_ENDED:card.setBackground(shape(CARD,16));return true;
+                        case android.view.DragEvent.ACTION_DROP:
+                            String source=(String)event.getLocalState();card.setBackground(shape(CARD,16));
+                            if(!source.equals(p.id))card.post(()->{if(page==Page.MANAGE&&!busy)reorder(source,p.id);});return true;
+                        default:return true;
+                    }
+                });
+            }
+            card.addView(head);gap(card,12);
+            LinearLayout actions=new LinearLayout(this);
+            Button edit=btn(getString(R.string.edit),false);edit.setEnabled(!busy);edit.setOnClickListener(v->editor(p));actions.addView(edit,new LinearLayout.LayoutParams(0,-2,1));
+            // Accessible alternatives to dragging, visible only in management.
+            if(list.size()>1){
+                Button up=btn("↑",false);up.setContentDescription(getString(R.string.move_up));up.setEnabled(i>0&&!busy);up.setOnClickListener(v->move(p.id,-1));
+                Button down=btn("↓",false);down.setContentDescription(getString(R.string.move_down));down.setEnabled(i+1<list.size()&&!busy);down.setOnClickListener(v->move(p.id,1));
+                for(Button b:new Button[]{up,down}){LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(dp(48),-2);size.leftMargin=dp(6);actions.addView(b,size);}
+            }
+            card.addView(actions);content.addView(card);gap(content,12);
         }
         Button add=btn("+ "+getString(R.string.add),true);add.setEnabled(!busy);add.setOnClickListener(v->editor(null));content.addView(add);
-        if(!list.isEmpty()){gap(content,10);content.addView(text(getString(R.string.read_only),13,WARN,false));}
-        gap(content,18);content.addView(text(getString(R.string.version),12,MUTED,false));
+        gap(content,10);Button refresh=btn(getString(R.string.refresh),false);refresh.setEnabled(!busy);refresh.setOnClickListener(v->refresh());content.addView(refresh);
+    }
+    private void renderAbout(){
+        header(R.string.about,false);
+        content.addView(text(getString(R.string.app_name),23,FG,true));gap(content,6);content.addView(text(getString(R.string.version),15,MUTED,false));
+        gap(content,12);content.addView(text(getString(R.string.about_description),15,FG,false));gap(content,12);
+        content.addView(text(getString(R.string.read_only),14,MUTED,false));gap(content,12);
+        Button source=btn("GitHub · Apache-2.0",false);source.setOnClickListener(v->{
+            try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://github.com/KoLSMS/ha-door-control")));}
+            catch(android.content.ActivityNotFoundException e){toast(R.string.browser_unavailable);}
+        });content.addView(source);
     }
     private LinearLayout emptyCard(int description){
         LinearLayout card=column();card.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -156,9 +268,9 @@ public final class MainActivity extends Activity {
         LinearLayout card=emptyCard(R.string.setup_hint);gap(card,18);
         Button connect=btn(getString(R.string.connect),true);connect.setEnabled(!busy);connect.setOnClickListener(v->connectionDialog());
         card.addView(connect,new LinearLayout.LayoutParams(-1,-2));content.addView(card);
-        gap(content,18);content.addView(text(getString(R.string.version),12,MUTED,false));
     }
-    private void move(String id,int d){DoorList list=copy(current());list.move(id,d);if(commitDoors(list))render();}
+    private void move(String id,int d){if(busy||page!=Page.MANAGE)return;DoorList list=copy(current());list.move(id,d);if(commitDoors(list))render();}
+    private void reorder(String source,String target){DoorList list=copy(current());if(list.reorder(source,target)&&commitDoors(list))render();}
     private HaEntity entity(String id){for(HaEntity e:entities)if(e.id.equals(id))return e;return null;}
     private String status(String id,String kind){
         HaEntity e=entity(id);if(e==null)return getString(R.string.unknown);
@@ -176,7 +288,6 @@ public final class MainActivity extends Activity {
         }
     }
     private void renderStates(LinearLayout card,DoorProfile p){
-        card.addView(text(getString(R.string.entity)+": "+p.entity,12,MUTED,false));
         card.addView(text(getString(R.string.device_status)+": "+status(p.entity,"device"),14,FG,false));
         String lock=p.type==DoorProfile.Type.LOCK?p.entity:p.lockEntity;
         if(!lock.isEmpty())card.addView(text(getString(R.string.lock_sensor)+": "+status(lock,"lock"),14,FG,true));
@@ -220,7 +331,7 @@ public final class MainActivity extends Activity {
         return k==null||k.isDeviceLocked()||k.isKeyguardLocked();
     }
     private boolean canStart(){
-        if(session==null||busy||!visible||!resumed||isFinishing()||isDestroyed())return false;
+        if(page!=Page.HOME||session==null||busy||!visible||!resumed||isFinishing()||isDestroyed())return false;
         if(deviceLocked()){toast(R.string.unlock_phone);return false;}
         if(COMMAND_RUNNING.get()||SystemClock.elapsedRealtime()-LAST_COMMAND.get()<2500){toast(R.string.command_blocked);return false;}
         return true;
@@ -334,7 +445,7 @@ public final class MainActivity extends Activity {
         if(scroll!=null){
             switch(e.getActionMasked()){
                 case MotionEvent.ACTION_DOWN:
-                    pull.start(e.getRawX(),e.getRawY(),session!=null&&!busy&&connectionForm==null&&actionDialog==null&&scroll.getScrollY()==0);break;
+                    pull.start(e.getRawX(),e.getRawY(),page==Page.HOME&&session!=null&&!busy&&connectionForm==null&&actionDialog==null&&scroll.getScrollY()==0);break;
                 case MotionEvent.ACTION_MOVE:
                     boolean wasPulling=pull.active();
                     if(pull.move(e.getRawX(),e.getRawY(),scroll.getScrollY()==0&&!busy)){
@@ -453,7 +564,7 @@ public final class MainActivity extends Activity {
         }
     }
     private void editor(DoorProfile existing){
-        if(busy||session==null)return;
+        if(page!=Page.MANAGE||busy||session==null)return;
         if(existing==null&&entities.isEmpty()){toast(R.string.no_entities);return;}
         LinearLayout l=form();fieldLabel(l,R.string.name);EditText name=new EditText(this);name.setSingleLine(true);if(existing!=null)name.setText(existing.name);l.addView(name);
         fieldLabel(l,R.string.type);Spinner types=new Spinner(this);DoorProfile.Type[] values=DoorProfile.Type.values();String[] labels=new String[values.length];for(int i=0;i<values.length;i++)labels[i]=getString(label(values[i]));

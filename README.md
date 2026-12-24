@@ -4,7 +4,7 @@ Unofficial open-source Android client for Home Assistant doors, gates and smart 
 
 ## Features
 
-Connect to your Home Assistant HTTPS base address using a long-lived access token. The connection form includes a direct link to your entered server’s profile security page to create a token, without sending any credentials through the link. Add access points from the searchable entity picker, optionally link a contact, lock and availability sensor, and configure confirmation and device authentication per access point.
+Connect to your Home Assistant HTTPS base address using a long-lived access token. The connection form includes a direct link to your entered server’s profile security page to create a token, without sending any credentials through the link. In Settings (gear icon) → Manage access points, add, edit, delete or reorder access points from the searchable entity picker, optionally link a contact, lock and availability sensor, and configure confirmation and device authentication per access point.
 
 * ESPHome / button: press
 * Smart lock: open latch (where supported), unlock, lock — distinct commands
@@ -14,7 +14,7 @@ Connect to your Home Assistant HTTPS base address using a long-lived access toke
 
 On first launch, the access overview is empty until a Home Assistant connection is configured. Existing access profiles are preserved when updating.
 
-Status is fetched on opening the app or manually refreshing; no polling. Pull down from the top to reveal a mint-green refresh indicator. The previous status remains visible while refreshing; controls are disabled until the new snapshot arrives. Screenshots are allowed in the main views; the connection dialog containing credentials remains protected.
+The home screen shows status and controls only. Status is fetched on opening the app or manually refreshing; no polling. The status line and the settings screen also provide a refresh action. Pull down from the top to reveal a mint-green refresh indicator. The previous status remains visible while refreshing; controls are disabled until the new snapshot arrives. Screenshots are allowed in the main views; the connection dialog containing credentials remains protected.
 
 **Safe operation:** actual physical doors can be operated. Confirm the selected entity and test each access point in your installation before relying on it. Device compatibility varies; comprehensive real-device validation and independent security auditing are not established. A successful command confirms that HA accepted the request, not the physical door position. No automatic retries; after an ambiguous failure check the real door before trying again.
 

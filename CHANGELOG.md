@@ -2,6 +2,15 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 1.1.0
+
+- Minimal access overview: control and current status only.
+- Settings gear in the top-right corner, with Home Assistant connection, access management, refresh and app information.
+- Add, edit, delete and reorder access points in management, with drag handles and accessible arrow alternatives.
+- Existing credentials and access profiles remain unchanged.
+
+**Deutsch:** Aufgeräumte Hauptansicht mit Zahnrad oben rechts. Verbindung und Zugangsverwaltung befinden sich in den Einstellungen. Zugänge lassen sich dort per Ziehen oder Pfeiltasten sortieren.
+
 ## 1.0.0
 
 **First regular GitHub release**

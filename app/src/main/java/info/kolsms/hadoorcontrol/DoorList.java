@@ -16,6 +16,11 @@ final class DoorList {
         int i=index(id), j=i+delta;
         if(i>=0 && j>=0 && j<profiles.size()) Collections.swap(profiles,i,j);
     }
+    boolean reorder(String source,String target) {
+        int i=index(source),j=index(target);
+        if(i<0||j<0||i==j)return false;
+        DoorProfile item=profiles.remove(i);profiles.add(j,item);return true;
+    }
     private int index(String id) {
         for(int i=0;i<profiles.size();i++) if(profiles.get(i).id.equals(id)) return i;
         return -1;

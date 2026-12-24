@@ -10,7 +10,11 @@ public final class DoorListTest {
         list.move(b.id,-1);check(list.all().get(0).id.equals(b.id));
         list.move(b.id,-1);check(list.all().get(0).id.equals(b.id));
         list.update(DoorProfile.live(a.id,"Updated",DoorProfile.Type.SCRIPT,false,false,"script.test","","",""));check(list.all().get(1).name.equals("Updated"));
-        list.remove(a.id);check(list.all().size()==1);
+        DoorProfile c=DoorProfile.live(null,"C",DoorProfile.Type.COVER,true,false,"cover.test","","","");
+        list.add(c);check(list.reorder(b.id,c.id));check(list.all().get(0).id.equals(a.id)&&list.all().get(2).id.equals(b.id));
+        check(list.reorder(b.id,a.id));check(list.all().get(0).id.equals(b.id)&&list.all().get(2).id.equals(c.id));
+        check(!list.reorder(b.id,b.id));check(!list.reorder("missing",a.id));check(!list.reorder(b.id,"missing"));
+        list.remove(c.id);list.remove(a.id);check(list.all().size()==1);
         try{list.add(b);throw new AssertionError();}catch(IllegalArgumentException expected){}
         try{DoorProfile.live(null," ",DoorProfile.Type.BUTTON,true,false,"button.test","","","");throw new AssertionError();}catch(IllegalArgumentException expected){}
         DoorProfile live=DoorProfile.live(null,"Test",DoorProfile.Type.LOCK,true,"lock.test","binary_sensor.test","lock.test","binary_sensor.online");
