@@ -30,3 +30,19 @@ jobs:
         run: bash scripts/test-model.sh
       - name: Independently compile and verify the configured target SDK
         run: bash scripts/verify-android-source.sh
+      - name: Record unsigned test APK and build provenance
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        run: |
+          cd build/ci-unsigned
+          sha256sum aligned.apk > SHA256SUMS.txt
+          printf '%s\n' "$GITHUB_SHA" > SOURCE_COMMIT.txt
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+        with:
+          name: unsigned-test-apk
+          path: |
+            build/ci-unsigned/aligned.apk
+            build/ci-unsigned/SHA256SUMS.txt
+            build/ci-unsigned/SOURCE_COMMIT.txt
+          if-no-files-found: error
+          retention-days: 7

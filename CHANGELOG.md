@@ -2,7 +2,7 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
-## Unreleased (2.0.0)
+## 2.0.0-rc.1
 
 - Recheck foreground authorization after opening the HTTPS request stream, before writing the command body.
 - Clear stale access states after an interrupted command and request a fresh status on return, even without live status.
@@ -10,7 +10,7 @@ All published versions are documented here, newest first. Historical entries des
 - Add cancellation/no-retry regression tests and an independent CI build targeting Android 16 (API 36).
 - Document the release checklist, private screenshot procedure and reproducible-build considerations for F-Droid.
 
-**Deutsch:** Verbesserte Befehlsabsicherung, zuverlässigere Statusanzeige nach App-Wechsel, Barrierefreiheit und Vorbereitung auf Android 16. Noch nicht veröffentlicht.
+**Deutsch:** Verbesserte Befehlsabsicherung, zuverlässigere Statusanzeige nach App-Wechsel, Barrierefreiheit und Vorbereitung auf Android 16. Signierte Testversion vor der endgültigen Freigabe.
 
 ## 1.6.1
 
