@@ -57,7 +57,7 @@ final class HaCommandClient {
         int features=attrs==null?0:attrs.optInt("supported_features",0);
         if("unavailable".equals(status)||status.isEmpty())throw new Problem(Failure.UNAVAILABLE);
         if(!action.supports(status,features))throw new Problem(Failure.UNSUPPORTED);
-        if(!p.availabilityEntity.isEmpty()&&!"on".equals(state(c,p.availabilityEntity,gate).optString("state")))
+        if(!p.availabilityEntity.isEmpty()&&AccessStatus.availabilityReported(state(c,p.availabilityEntity,gate).optString("state"),p.availabilityInverted)!=AccessStatus.AVAILABLE)
             throw new Problem(Failure.UNAVAILABLE);
         // This is the last check before creating/sending the single POST.
         if(!gate.allowed())throw new Problem(Failure.CANCELLED);

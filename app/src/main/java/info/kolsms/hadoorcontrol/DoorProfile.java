@@ -11,14 +11,15 @@ final class DoorProfile {
     enum Icon { AUTO, DOOR, APARTMENT, GARAGE, GATE, LOCK, KEY }
     final Icon icon;
     final Type type;
-    final boolean confirmation,biometric;
+    final boolean confirmation,biometric,contactInverted,availabilityInverted;
     private DoorProfile(String id,String name,Type type,boolean confirmation,boolean biometric,
-                String entity,String contact,String lock,String availability,Icon icon) {
+                String entity,String contact,String lock,String availability,Icon icon,boolean contactInverted,boolean availabilityInverted) {
         this.id=Objects.requireNonNull(id);this.name=Objects.requireNonNull(name).trim();
         if(this.name.isEmpty()||this.name.length()>80)throw new IllegalArgumentException("Invalid name");
         this.icon=Objects.requireNonNull(icon);this.type=Objects.requireNonNull(type);this.confirmation=confirmation;this.biometric=biometric;
         this.entity=validate(entity,type.domain());this.contactEntity=validate(contact,"binary_sensor");
         this.lockEntity=validate(lock,"lock");this.availabilityEntity=validate(availability,"binary_sensor");
+        this.contactInverted=!this.contactEntity.isEmpty()&&contactInverted;this.availabilityInverted=!this.availabilityEntity.isEmpty()&&availabilityInverted;
     }
     private static String validate(String s,String domain){
         if(s==null||s.isEmpty())return "";
@@ -33,7 +34,10 @@ final class DoorProfile {
         return live(id,name,type,confirmation,biometric,entity,contact,lock,availability,Icon.AUTO);
     }
     static DoorProfile live(String id,String name,Type type,boolean confirmation,boolean biometric,String entity,String contact,String lock,String availability,Icon icon){
+        return live(id,name,type,confirmation,biometric,entity,contact,lock,availability,icon,false,false);
+    }
+    static DoorProfile live(String id,String name,Type type,boolean confirmation,boolean biometric,String entity,String contact,String lock,String availability,Icon icon,boolean contactInverted,boolean availabilityInverted){
         if(!HaEntity.validId(entity,type.domain()))throw new IllegalArgumentException("Invalid action entity");
-        return new DoorProfile(id==null?UUID.randomUUID().toString():id,name,type,confirmation,biometric,entity,contact,lock,availability,icon);
+        return new DoorProfile(id==null?UUID.randomUUID().toString():id,name,type,confirmation,biometric,entity,contact,lock,availability,icon,contactInverted,availabilityInverted);
     }
 }

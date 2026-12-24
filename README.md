@@ -22,7 +22,7 @@ The home screen shows status and controls only. Status is fetched on opening, ma
 
 ## Further features
 
-Choose individual access icons, dark/light/system appearance and compact cards. Keep separate encrypted profiles for multiple Home Assistant instances and switch between them in Settings. Pin a launcher shortcut to open an access card (never to execute a command). Use connection diagnostics and a manual GitHub update check.
+Choose individual access icons, dark/light/system appearance and compact cards. Keep separate encrypted profiles for named Home Assistant instances and switch between them on the home screen or in Settings. Reverse optional binary sensor states when needed, and enable haptic feedback if desired. In Settings → Backup and restore, export a password-encrypted configuration file or restore it on another device. The backup includes tokens, so keep the file and password private; restoration replaces saved connections and settings only after confirmation. Pin a launcher shortcut to open an access card (never to execute a command). Use connection diagnostics and a manual GitHub update check.
 
 [Setup guide and device capability matrix](docs/SETUP.md) · [Privacy / Datenschutz](docs/PRIVACY.md)
 

@@ -2,6 +2,16 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 1.5.0
+
+- Optional reversed binary sensor interpretation per access. Unknown or unavailable states remain unchanged; the availability preflight uses the same configured interpretation, and confirmation and authentication requirements remain in place.
+- Optional instance names and a direct instance switcher on the home screen when multiple servers exist.
+- Optional haptic feedback on action-button taps, independent of the actual device state.
+- Manually export and restore all connections, tokens, access profiles and app preferences using a password-encrypted backup file (AES-256-GCM, PBKDF2-HMAC-SHA256). Restore requires explicit confirmation before replacing existing configuration.
+- Existing installations keep their configuration. Diagnostics and operating-system shortcuts are not included in backups.
+
+**Deutsch:** Optionale Sensorumkehr, individuelle Instanznamen, schneller Instanzwechsel, haptisches Feedback und verschlüsselte Sicherung mit Wiederherstellung.
+
 ## 1.4.1
 
 - Clear, action-specific confirmation questions for opening, unlocking, locking, closing, stopping, and operating relays and scripts.

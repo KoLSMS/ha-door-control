@@ -1,6 +1,6 @@
 package info.kolsms.hadoorcontrol;
 
-/** Interprets reported states for display only; never authorizes commands. */
+/** Interprets reported states consistently for display and availability preflight. */
 enum AccessStatus {
     AVAILABLE, UNAVAILABLE, UNKNOWN, OPEN, CLOSED, LOCKED, UNLOCKED,
     JAMMED, OPENING, CLOSING, LOCKING, UNLOCKING;
@@ -18,13 +18,19 @@ enum AccessStatus {
         if(e!=null&&"unknown".equals(e.state)&&type==DoorProfile.Type.BUTTON)return AVAILABLE;
         return missing==null?AVAILABLE:missing;
     }
-    static AccessStatus contact(HaEntity e){
+    static AccessStatus contact(HaEntity e){return contact(e,false);}
+    static AccessStatus contact(HaEntity e,boolean inverted){
         AccessStatus missing=missing(e);if(missing!=null)return missing;
-        return "on".equals(e.state)?OPEN:"off".equals(e.state)?CLOSED:UNKNOWN;
+        return "on".equals(e.state)?(inverted?CLOSED:OPEN):"off".equals(e.state)?(inverted?OPEN:CLOSED):UNKNOWN;
     }
-    static AccessStatus availability(HaEntity e){
+    static AccessStatus availability(HaEntity e){return availability(e,false);}
+    static AccessStatus availability(HaEntity e,boolean inverted){
         AccessStatus missing=missing(e);if(missing!=null)return missing;
-        return "on".equals(e.state)?AVAILABLE:"off".equals(e.state)?UNAVAILABLE:UNKNOWN;
+        return availabilityReported(e.state,inverted);
+    }
+    static AccessStatus availabilityReported(String state,boolean inverted){
+        if("unavailable".equals(state))return UNAVAILABLE;
+        return "on".equals(state)?(inverted?UNAVAILABLE:AVAILABLE):"off".equals(state)?(inverted?AVAILABLE:UNAVAILABLE):UNKNOWN;
     }
     static AccessStatus lock(HaEntity e){
         AccessStatus missing=missing(e);if(missing!=null)return missing;

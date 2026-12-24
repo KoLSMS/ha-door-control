@@ -46,7 +46,8 @@ public final class MainActivity extends Activity {
     private FrameLayout refreshIndicator;
     private volatile boolean visible,resumed,commandPending;
     private CancellationSignal biometricCancel;
-    private AlertDialog actionDialog,connectionForm;
+    private AlertDialog actionDialog,connectionForm,backupDialog;
+    private static final int EXPORT_BACKUP=150,IMPORT_BACKUP=151;
     private static final AtomicBoolean COMMAND_RUNNING=new AtomicBoolean(false);
     private static final AtomicLong LAST_COMMAND=new AtomicLong(-10000L);
     private String actionStatus="";
@@ -106,6 +107,7 @@ public final class MainActivity extends Activity {
     @Override protected void onPause(){
         resumed=false;if(live!=null||reconnectPending||liveEnabled()){liveNeedsRefresh=true;stopLive();}pull.cancel();if(!refreshing)hideRefreshIndicator();
         if(actionDialog!=null){actionDialog.dismiss();actionDialog=null;}
+        if(backupDialog!=null){backupDialog.dismiss();backupDialog=null;}
         if(commandPending){generation++;commandPending=false;busy=false;actionStatus=getString(R.string.action_uncertain);}
         super.onPause();
     }
@@ -194,7 +196,9 @@ public final class MainActivity extends Activity {
         connection.setContentDescription(connection.getText()+". "+getString(R.string.refresh));
         connection.setOnClickListener(v->refresh());connection.setEnabled(!busy);connection.setMinHeight(dp(40));connection.setGravity(Gravity.CENTER_VERTICAL);
         connectionView=connection;content.addView(connection);
-        if(session.others.size()>0)content.addView(text(session.credentials.origin,12,MUTED,false));
+        if(!session.others.isEmpty()){
+            Button choose=btn(session.displayName()+"  ▾",false);choose.setContentDescription(getString(R.string.switch_server,session.displayName()));choose.setEnabled(!busy);choose.setOnClickListener(v->serverPicker());content.addView(choose);
+        }else if(!session.name.isEmpty())content.addView(text(session.name,14,MUTED,true));
         if(!actionStatus.isEmpty()){gap(content,10);content.addView(text(actionStatus,14,WARN,true));}
         gap(content,12);content.addView(text(getString(R.string.my_doors),22,FG,true));gap(content,12);
         List<DoorProfile> list=current().all();
@@ -230,7 +234,7 @@ public final class MainActivity extends Activity {
         header(R.string.settings,false);
         section(R.string.section_connection);
         settingsRow(R.string.connection,session==null?getString(R.string.not_configured):connectionStatus.isEmpty()?getString(R.string.not_connected):connectionStatus,!busy,()->connectionDialog());
-        if(session!=null)settingsRow(R.string.servers,getString(R.string.server_count,session.all().size()),!busy,this::serverPicker);
+        if(session!=null)settingsRow(R.string.servers,session.displayName()+" · "+getString(R.string.server_count,session.all().size()),!busy,this::serverPicker);
         if(session!=null)settingsRow(R.string.refresh,"",!busy,()->refresh());
         if(session!=null)settingsRow(R.string.live_status,getString(liveEnabled()?R.string.enabled:R.string.disabled),!busy,()->{
             getPreferences(MODE_PRIVATE).edit().putBoolean("live_status",!liveEnabled()).apply();stopLive();liveNeedsRefresh=false;refresh();
@@ -239,6 +243,10 @@ public final class MainActivity extends Activity {
         settingsRow(R.string.manage_accesses,session==null?getString(R.string.connect):getString(R.string.access_count,current().all().size()),session!=null&&!busy,()->showPage(Page.MANAGE));
         section(R.string.section_appearance);
         settingsRow(R.string.appearance,"",!busy,this::appearance);
+        settingsRow(R.string.haptic,getString(hapticEnabled()?R.string.enabled:R.string.disabled),!busy,()->{
+            getPreferences(MODE_PRIVATE).edit().putBoolean("haptic",!hapticEnabled()).apply();render();
+        });
+        settingsRow(R.string.backup,"",!busy,this::backupMenu);
         section(R.string.section_support);
         settingsRow(R.string.diagnostics,"",!busy,this::diagnostics);
         settingsRow(R.string.updates,"GitHub",!busy,this::checkUpdate);
@@ -335,14 +343,27 @@ public final class MainActivity extends Activity {
     private void serverPicker(){
         if(session==null||busy)return;
         List<ServerProfiles> all=session.all();
-        String[] names=new String[all.size()+1];for(int i=0;i<all.size();i++)names[i]=(i==0?"✓  ":"")+all.get(i).credentials.origin;
+        String[] names=new String[all.size()+1];for(int i=0;i<all.size();i++)names[i]=(i==0?"✓  ":"")+all.get(i).displayName();
         names[all.size()]=getString(R.string.add_server);
         dialogBuilder().setTitle(R.string.servers).setItems(names,(d,i)->{
             if(busy)return;if(i==all.size()){connectionDialog(true);return;}if(i==0)return;
             try{ServerProfiles next=session.select(all.get(i).credentials.origin);SecureStore.save(this,next);session=next;resetConnectionView();refresh();}
             catch(Exception e){log(DiagnosticHistory.Code.STORAGE_ERROR);toast(R.string.storage_error);}
-        }).setNegativeButton(R.string.cancel,null).show();
+        }).setNegativeButton(R.string.cancel,null).setNeutralButton(R.string.rename_server,(d,w)->renameServer()).show();
     }
+    private void renameServer(){
+        if(session==null||busy)return;
+        LinearLayout l=form();fieldLabel(l,R.string.server_name);EditText name=new EditText(this);name.setSingleLine(true);name.setText(session.name);name.setHint(R.string.server_name_hint);l.addView(name);
+        final ServerProfiles original=session;
+        AlertDialog d=dialogBuilder().setTitle(R.string.rename_server).setView(wrap(l)).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.save,null).create();d.show();
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(busy||session!=original){d.dismiss();return;}
+            try{ServerProfiles next=session.withName(name.getText().toString());SecureStore.save(this,next);session=next;d.dismiss();render();}
+            catch(IllegalArgumentException ex){name.setError(getString(R.string.server_name_invalid));}
+            catch(Exception ex){log(DiagnosticHistory.Code.STORAGE_ERROR);toast(R.string.storage_error);}
+        });
+    }
+    private boolean hapticEnabled(){return getPreferences(MODE_PRIVATE).getBoolean("haptic",false);}
     private void appearance(){
         LinearLayout l=form();Spinner mode=new Spinner(this);mode.setMinimumHeight(dp(48));
         mode.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,getResources().getStringArray(R.array.themes)));
@@ -404,9 +425,101 @@ public final class MainActivity extends Activity {
             .addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("text/plain").putExtra(android.content.Intent.EXTRA_TITLE,"HA-Door-Control-diagnostics.txt");
         try{startActivityForResult(intent,140);}catch(android.content.ActivityNotFoundException e){toast(R.string.log_export_failed);}
     }
+    private void backupMenu(){
+        if(busy)return;
+        LinearLayout l=form();l.addView(text(getString(R.string.backup_help),14,MUTED,false));gap(l,12);
+        Button export=btn(getString(R.string.backup_export),false),restore=btn(getString(R.string.backup_import),false);
+        export.setEnabled(session!=null);l.addView(export);gap(l,8);l.addView(restore);
+        AlertDialog d=dialogBuilder().setTitle(R.string.backup).setView(wrap(l)).setNegativeButton(R.string.cancel,null).create();
+        export.setOnClickListener(v->{d.dismiss();chooseBackupFile(true);});restore.setOnClickListener(v->{d.dismiss();chooseBackupFile(false);});d.show();
+    }
+    private void chooseBackupFile(boolean export){
+        if(busy||export&&session==null)return;
+        android.content.Intent intent=new android.content.Intent(export?android.content.Intent.ACTION_CREATE_DOCUMENT:android.content.Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(android.content.Intent.CATEGORY_OPENABLE).setType(export?"application/octet-stream":"*/*");
+        if(export)intent.putExtra(android.content.Intent.EXTRA_TITLE,"HA-Door-Control.hadbackup");
+        try{startActivityForResult(intent,export?EXPORT_BACKUP:IMPORT_BACKUP);}catch(android.content.ActivityNotFoundException ex){toast(R.string.backup_failed);}
+    }
+    private EditText passwordField(LinearLayout l,int label){
+        fieldLabel(l,label,true);EditText field=new EditText(this);
+        field.setSingleLine(true);field.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(256)});
+        field.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
+        field.setImportantForContentCapture(android.view.View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);field.setSaveEnabled(false);l.addView(field);return field;
+    }
+    private char[] passwordChars(EditText field){
+        Editable value=field.getText();char[] chars=new char[value.length()];value.getChars(0,value.length(),chars,0);return chars;
+    }
+    private void backupPassword(android.net.Uri uri,boolean exporting){
+        if(exporting&&session==null)return;
+        LinearLayout l=form();l.addView(text(getString(exporting?R.string.backup_password_help:R.string.backup_enter_password),14,MUTED,false));
+        EditText password=passwordField(l,R.string.backup_password);
+        EditText repeat=exporting?passwordField(l,R.string.backup_repeat):null;
+        AlertDialog d=dialogBuilder().setTitle(exporting?R.string.backup_export:R.string.backup_import).setView(wrap(l))
+            .setNegativeButton(R.string.cancel,null).setPositiveButton(exporting?R.string.backup_export:R.string.backup_import,null).create();
+        backupDialog=d;d.setOnDismissListener(x->{password.getText().clear();if(repeat!=null)repeat.getText().clear();if(backupDialog==d)backupDialog=null;});
+        d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);d.show();
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            if(busy){toast(R.string.backup_wait);return;}
+            if(!visible||!resumed||deviceLocked()){toast(R.string.unlock_phone);return;}
+            char[] pass=passwordChars(password);
+            if(pass.length<12){Arrays.fill(pass,'\0');password.setError(getString(R.string.backup_password_short));return;}
+            if(repeat!=null){
+                char[] again=passwordChars(repeat);boolean same=Arrays.equals(pass,again);Arrays.fill(again,'\0');
+                if(!same){Arrays.fill(pass,'\0');repeat.setError(getString(R.string.backup_password_mismatch));return;}
+            }
+            d.dismiss();runBackup(uri,exporting,pass);
+        });
+    }
+    private byte[] readBackup(android.net.Uri uri)throws Exception{
+        try(java.io.InputStream in=getContentResolver().openInputStream(uri);java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+            if(in==null)throw new java.io.IOException();
+            byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(n==0)continue;if(out.size()+n>BackupCrypto.MAX_FILE)throw new java.io.IOException();out.write(buf,0,n);}return out.toByteArray();
+        }
+    }
+    private void runBackup(android.net.Uri uri,boolean exporting,char[] password){
+        if(busy||!visible||!resumed||exporting&&session==null){Arrays.fill(password,'\0');return;}
+        final BackupConfig source=exporting?new BackupConfig(session,getPreferences(MODE_PRIVATE).getString("theme","dark"),compact,liveEnabled(),hapticEnabled()):null;
+        stopLive();busy=true;int g=++generation;render();
+        worker.execute(()->{
+            BackupConfig restored=null;boolean success=false;byte[] plain=null;
+            try{
+                if(exporting){
+                    plain=source.encode();byte[] encrypted=BackupCrypto.encrypt(plain,password);
+                    try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new java.io.IOException();out.write(encrypted);}
+                }else{plain=BackupCrypto.decrypt(readBackup(uri),password);restored=BackupConfig.decode(plain);}
+                success=true;
+            }catch(Exception ex){/* Never log the exception or backup content. */}
+            finally{Arrays.fill(password,'\0');if(plain!=null)Arrays.fill(plain,(byte)0);}
+            final boolean ok=success;final BackupConfig candidate=restored;
+            runOnUiThread(()->{
+                if(g!=generation||!visible||!resumed||isFinishing()||isDestroyed()){if(g==generation){busy=false;}return;}
+                busy=false;render();startLive();
+                if(!ok){toast(exporting?R.string.backup_failed:R.string.backup_invalid);return;}
+                if(exporting)toast(R.string.backup_saved);else confirmRestore(candidate);
+            });
+        });
+    }
+    private void confirmRestore(BackupConfig config){
+        AlertDialog d=dialogBuilder().setTitle(R.string.backup_restore_title)
+            .setMessage(getString(R.string.backup_restore_question,config.session.all().size(),config.accessCount()))
+            .setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.backup_restore_title,(dialog,w)->{
+                if(busy||!visible||!resumed||deviceLocked())return;
+                try{
+                    // Authenticate/decode and explicitly confirm before touching the local configuration.
+                    SecureStore.save(this,config.session);session=config.session;
+                    boolean saved=getPreferences(MODE_PRIVATE).edit().putString("theme",config.theme).putBoolean("compact",config.compact)
+                        .putBoolean("live_status",config.live).putBoolean("haptic",config.haptic).commit();
+                    resetConnectionView();toast(saved?R.string.backup_restored:R.string.backup_partial);recreate();
+                }catch(Exception ex){log(DiagnosticHistory.Code.STORAGE_ERROR);toast(R.string.storage_error);}
+            }).create();
+        backupDialog=d;d.setOnDismissListener(x->{if(backupDialog==d)backupDialog=null;});d.show();
+    }
     @Override protected void onActivityResult(int request,int result,android.content.Intent data){
         super.onActivityResult(request,result,data);
-        if(request!=140||result!=RESULT_OK||data==null||data.getData()==null)return;
+        if(result!=RESULT_OK||data==null||data.getData()==null)return;
+        if(request==EXPORT_BACKUP||request==IMPORT_BACKUP){backupPassword(data.getData(),request==EXPORT_BACKUP);return;}
+        if(request!=140)return;
         final android.net.Uri uri=data.getData();final byte[] report=diagnosticReport().getBytes(java.nio.charset.StandardCharsets.UTF_8);
         worker.execute(()->{
             boolean ok=false;
@@ -528,9 +641,9 @@ public final class MainActivity extends Activity {
         if(device!=AccessStatus.AVAILABLE)stateRow(card,R.string.device_status,device);
         String lock=p.type==DoorProfile.Type.LOCK?p.entity:p.lockEntity;
         if(!lock.isEmpty())stateRow(card,R.string.status_lock,AccessStatus.lock(entity(lock)));
-        if(!p.contactEntity.isEmpty())stateRow(card,R.string.status_position,AccessStatus.contact(entity(p.contactEntity)));
+        if(!p.contactEntity.isEmpty())stateRow(card,R.string.status_position,AccessStatus.contact(entity(p.contactEntity),p.contactInverted));
         else if(p.type==DoorProfile.Type.COVER)stateRow(card,R.string.status_position,AccessStatus.cover(entity(p.entity)));
-        if(!p.availabilityEntity.isEmpty())stateRow(card,R.string.status_availability,AccessStatus.availability(entity(p.availabilityEntity)));
+        if(!p.availabilityEntity.isEmpty())stateRow(card,R.string.status_availability,AccessStatus.availability(entity(p.availabilityEntity),p.availabilityInverted));
     }
     private int actionLabel(DoorAction action){
         switch(action){
@@ -583,7 +696,7 @@ public final class MainActivity extends Activity {
                 shape(buttonColor,12),shape(0xffffffff,12)));
             b.setFilterTouchesWhenObscured(true);b.setEnabled(!busy&&!COMMAND_RUNNING.get());
             b.setContentDescription(p.name+" · "+getString(actionLabel(action)));
-            b.setOnClickListener(v->chooseAction(p,action));
+            b.setOnClickListener(v->{if(hapticEnabled())v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);chooseAction(p,action);});
             b.setMinWidth(0);b.setMinimumWidth(0);b.setTextSize(14);b.setGravity(Gravity.CENTER);
             b.setPadding(dp(6),dp(compact?6:10),dp(6),dp(compact?6:10));
             b.setCompoundDrawablePadding(dp(5));
@@ -775,7 +888,9 @@ public final class MainActivity extends Activity {
             dialogBuilder().setMessage(R.string.storage_error).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.forget,(d,w)->forgetDialog()).show();return;
         }
         final boolean newConnection=session==null||adding;
-        LinearLayout l=form();fieldLabel(l,R.string.origin,newConnection);
+        LinearLayout l=form();fieldLabel(l,R.string.server_name);
+        EditText instanceName=new EditText(this);instanceName.setSingleLine(true);instanceName.setHint(R.string.server_name_hint);if(!newConnection)instanceName.setText(session.name);l.addView(instanceName);
+        fieldLabel(l,R.string.origin,newConnection);
         EditText url=new EditText(this);url.setSingleLine(true);url.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);url.setHint("https://homeassistant.example");l.addView(url);
         fieldLabel(l,R.string.token,newConnection);EditText token=new EditText(this);token.setSingleLine(true);token.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         token.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);token.setImportantForContentCapture(android.view.View.IMPORTANT_FOR_CONTENT_CAPTURE_NO);token.setSaveEnabled(false);l.addView(token);
@@ -819,8 +934,10 @@ public final class MainActivity extends Activity {
                     newCreds=candidate;
                 }else newCreds=new HaCredentials(address,value);
             }catch(IllegalArgumentException err){feedback.setText(R.string.invalid_connection);return;}
+            final String instanceLabel;
+            try{instanceLabel=ServerProfiles.validateName(instanceName.getText().toString());}catch(IllegalArgumentException ex){instanceName.setError(getString(R.string.server_name_invalid));return;}
             final ServerProfiles next;
-            try{next=session==null?new ServerProfiles(newCreds,new DoorList()):adding?session.add(newCreds):session.withCredentials(newCreds);}
+            try{next=session==null?new ServerProfiles(newCreds,new DoorList()).withName(instanceLabel):adding?session.add(newCreds,instanceLabel):session.withCredentials(newCreds).withName(instanceLabel);}
             catch(IllegalArgumentException ex){feedback.setText(R.string.duplicate_server);return;}
             stopLive();
             int g=++generation;busy=true;dialog.setCancelable(false);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);if(dialog.getButton(AlertDialog.BUTTON_NEUTRAL)!=null)dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(false);
@@ -844,7 +961,7 @@ public final class MainActivity extends Activity {
         try{ServerProfiles next=session==null?null:session.removeActive();if(next==null)SecureStore.clear(this);else SecureStore.save(this,next);session=next;resetConnectionView();if(session!=null)refresh();}catch(Exception e){log(DiagnosticHistory.Code.STORAGE_ERROR);toast(R.string.storage_error);}
     }).show();}
     private final class EntityPicker{
-        String id;String domain;final Button button;final boolean optional;
+        String id;String domain;final Button button;final boolean optional;Runnable onSelection=()->{};
         EntityPicker(LinearLayout l,int title,String domain,String id,boolean optional){
             this.domain=domain;this.id=id;this.optional=optional;fieldLabel(l,title,!optional);button=btn("",false);l.addView(button);update();button.setOnClickListener(v->choose());
         }
@@ -865,7 +982,7 @@ public final class MainActivity extends Activity {
             };
             query.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int before,int count){filter.run();}public void afterTextChanged(Editable e){}});
             filter.run();AlertDialog dlg=dialogBuilder().setTitle(R.string.select_entity).setView(l).setNegativeButton(R.string.cancel,null).create();dlg.show();
-            rows.setOnItemClickListener((parent,v,pos,rowId)->{if(pos<0||pos>=displayed.size())return;HaEntity e=displayed.get(pos);id=e==null?"":e.id;update();dlg.dismiss();});
+            rows.setOnItemClickListener((parent,v,pos,rowId)->{if(pos<0||pos>=displayed.size())return;HaEntity e=displayed.get(pos);id=e==null?"":e.id;update();onSelection.run();dlg.dismiss();});
         }
     }
     private void editor(DoorProfile existing){
@@ -892,8 +1009,12 @@ public final class MainActivity extends Activity {
         DoorProfile.Type initial=existing==null?values[0]:existing.type;
         final EntityPicker main=new EntityPicker(l,R.string.entity,initial.domain(),existing==null?"":existing.entity,false);
         final EntityPicker contact=new EntityPicker(l,R.string.contact,"binary_sensor",existing==null?"":existing.contactEntity,true);
+        final CheckBox invertContact=new CheckBox(this);invertContact.setText(R.string.invert_contact);invertContact.setChecked(existing!=null&&existing.contactInverted);l.addView(invertContact);
+        contact.onSelection=()->invertContact.setVisibility(contact.id.isEmpty()?android.view.View.GONE:android.view.View.VISIBLE);contact.onSelection.run();
         final EntityPicker lock=new EntityPicker(l,R.string.lock_sensor,"lock",existing==null?"":existing.lockEntity,true);
         final EntityPicker availability=new EntityPicker(l,R.string.availability_sensor,"binary_sensor",existing==null?"":existing.availabilityEntity,true);
+        final CheckBox invertAvailability=new CheckBox(this);invertAvailability.setText(R.string.invert_availability);invertAvailability.setChecked(existing!=null&&existing.availabilityInverted);l.addView(invertAvailability);
+        availability.onSelection=()->invertAvailability.setVisibility(availability.id.isEmpty()?android.view.View.GONE:android.view.View.VISIBLE);availability.onSelection.run();
         sensorHelp(l);
         CheckBox confirm=new CheckBox(this);confirm.setText(R.string.confirm);confirm.setChecked(existing==null||existing.confirmation);l.addView(confirm);
         CheckBox bio=new CheckBox(this);bio.setText(R.string.bio);bio.setChecked(existing!=null&&existing.biometric);l.addView(bio);
@@ -920,7 +1041,7 @@ public final class MainActivity extends Activity {
             if(n.trim().isEmpty()||n.trim().length()>80){name.setError(getString(R.string.invalid));return;}
             if(!HaEntity.validId(main.id,type.domain())){error.setText(R.string.select_required);return;}
             try{
-                DoorProfile p=DoorProfile.live(existing==null?null:existing.id,n,type,confirm.isChecked(),bio.isChecked(),main.id,contact.id,lock.id,availability.id,iconValues[icons.getSelectedItemPosition()]);
+                DoorProfile p=DoorProfile.live(existing==null?null:existing.id,n,type,confirm.isChecked(),bio.isChecked(),main.id,contact.id,lock.id,availability.id,iconValues[icons.getSelectedItemPosition()],invertContact.isChecked(),invertAvailability.isChecked());
                 DoorList list=copy(current());if(existing==null)list.add(p);else list.update(p);if(commitDoors(list)){render();dialog.dismiss();}
             }catch(IllegalArgumentException e){error.setText(R.string.select_required);}
         });

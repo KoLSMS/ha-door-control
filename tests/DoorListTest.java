@@ -2,7 +2,48 @@ package info.kolsms.hadoorcontrol;
 
 public final class DoorListTest {
     private static void check(boolean c){if(!c)throw new AssertionError();}
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
+        check(AccessStatus.contact(new HaEntity("binary_sensor.test","","on"),true)==AccessStatus.CLOSED);
+        check(AccessStatus.contact(new HaEntity("binary_sensor.test","","off"),true)==AccessStatus.OPEN);
+        check(AccessStatus.availability(new HaEntity("binary_sensor.test","","off"),true)==AccessStatus.AVAILABLE);
+        check(AccessStatus.availability(new HaEntity("binary_sensor.test","","on"),true)==AccessStatus.UNAVAILABLE);
+        check(AccessStatus.contact(new HaEntity("binary_sensor.test","","unavailable"),true)==AccessStatus.UNAVAILABLE);
+        check(AccessStatus.availability(new HaEntity("binary_sensor.test","","unknown"),true)==AccessStatus.UNKNOWN);
+        check(AccessStatus.contact(null,true)==AccessStatus.UNKNOWN);
+        check(AccessStatus.availabilityReported("off",true)==AccessStatus.AVAILABLE);
+        for(String invalid:new String[]{null,"","unknown","unavailable","on","invalid"})check(AccessStatus.availabilityReported(invalid,true)!=AccessStatus.AVAILABLE);
+        for(String invalid:new String[]{null,"","unknown","unavailable","off","invalid"})check(AccessStatus.availabilityReported(invalid,false)!=AccessStatus.AVAILABLE);
+        DoorProfile reversed=DoorProfile.live(null,"Test",DoorProfile.Type.BUTTON,true,true,"button.test","binary_sensor.test","","binary_sensor.online",DoorProfile.Icon.KEY,true,true);
+        check(reversed.contactInverted&&reversed.availabilityInverted&&reversed.biometric&&reversed.confirmation);
+        DoorProfile absent=DoorProfile.live(null,"Test",DoorProfile.Type.BUTTON,true,false,"button.test","","","",DoorProfile.Icon.AUTO,true,true);
+        check(!absent.contactInverted&&!absent.availabilityInverted);
+        ServerProfiles named=new ServerProfiles(new HaCredentials("https://one.invalid","abcdefghijklmnopqrstuvwxyz1234567890"),new DoorList()).withName(" Home ");
+        ServerProfiles two=named.add(new HaCredentials("https://two.invalid","abcdefghijklmnopqrstuvwxyz1234567890"),"Office");
+        check(two.displayName().equals("Office")&&two.select(named.credentials.origin).displayName().equals("Home"));
+        check(two.removeActive().displayName().equals("Home")&&two.withDoors(new DoorList()).displayName().equals("Office"));
+        char[] backupPass="test-password-for-fixture-only".toCharArray();
+        DoorList backupDoors=new DoorList();backupDoors.add(reversed);
+        BackupConfig originalBackup=new BackupConfig(two.withDoors(backupDoors),"system",true,true,true);
+        byte[] fixture=originalBackup.encode();
+        byte[] encrypted=BackupCrypto.encrypt(fixture,backupPass);
+        byte[] decrypted=BackupCrypto.decrypt(encrypted,backupPass);
+        check(java.util.Arrays.equals(fixture,decrypted));
+        BackupConfig restored=BackupConfig.decode(decrypted);
+        check(restored.theme.equals("system")&&restored.compact&&restored.live&&restored.haptic);
+        check(restored.session.all().size()==2&&restored.session.name.equals("Office")&&restored.session.others.get(0).name.equals("Home"));
+        check(restored.accessCount()==1&&restored.session.doors.all().get(0).id.equals(reversed.id));
+        DoorProfile restoredDoor=restored.session.doors.all().get(0);
+        check(restoredDoor.contactInverted&&restoredDoor.availabilityInverted&&restoredDoor.biometric&&restoredDoor.confirmation&&restoredDoor.icon==DoorProfile.Icon.KEY);
+        check(restored.session.credentials.token.equals(two.credentials.token)&&restored.session.credentials.origin.equals(two.credentials.origin));
+        try{BackupConfig.decode(java.util.Arrays.copyOf(fixture,fixture.length-1));throw new AssertionError();}catch(java.io.IOException expected){}
+        try{BackupConfig.decode(java.util.Arrays.copyOf(fixture,fixture.length+1));throw new AssertionError();}catch(java.io.IOException expected){}
+        check(!java.util.Arrays.equals(encrypted,BackupCrypto.encrypt(fixture,backupPass)));
+        check(!new String(encrypted,java.nio.charset.StandardCharsets.ISO_8859_1).contains(two.credentials.token));
+        try{BackupCrypto.decrypt(encrypted,"wrong-password-fixture".toCharArray());throw new AssertionError();}catch(java.security.GeneralSecurityException expected){}
+        byte[] tampered=encrypted.clone();tampered[tampered.length-1]^=1;
+        try{BackupCrypto.decrypt(tampered,backupPass);throw new AssertionError();}catch(java.security.GeneralSecurityException expected){}
+        try{BackupCrypto.decrypt(java.util.Arrays.copyOf(encrypted,10),backupPass);throw new AssertionError();}catch(java.security.GeneralSecurityException expected){}
+        java.util.Arrays.fill(backupPass,'\0');
         LiveReconnectPolicy retry=new LiveReconnectPolicy();
         for(long delay:new long[]{2000,5000,15000,30000,60000})check(retry.nextDelay()==delay);
         check(retry.nextDelay()==-1);check(retry.nextDelay()==-1);retry.reset();check(retry.nextDelay()==2000);
