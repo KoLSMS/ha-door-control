@@ -9,6 +9,7 @@ import java.nio.charset.*;
 import java.security.*;
 import java.util.*;
 import javax.net.ssl.*;
+import java.util.concurrent.*;
 
 /**
  * Foreground, read-only HA WebSocket. Uses the same validated TLS origin as REST.
@@ -25,8 +26,10 @@ final class HaLiveClient implements AutoCloseable {
     private static final SecureRandom RANDOM=new SecureRandom();
     private final HaCredentials creds;
     private final Set<String> watched;
-    private volatile Socket socket;
-    private volatile boolean closed;
+    private static final ExecutorService CLOSER=Executors.newSingleThreadExecutor(r->{
+        Thread t=new Thread(r,"ha-live-close");t.setDaemon(true);return t;
+    });
+    private final LiveConnectionLifetime lifetime=new LiveConnectionLifetime(CLOSER);
     private DataInputStream in;
     private OutputStream out;
     HaLiveClient(HaCredentials creds,Set<String> watched){this.creds=creds;this.watched=new HashSet<>(watched);}
@@ -36,16 +39,16 @@ final class HaLiveClient implements AutoCloseable {
             finally{close();listener.disconnected();}
         },"ha-read-only-live");t.setDaemon(true);t.start();
     }
-    public void close(){closed=true;Socket s=socket;if(s!=null)try{s.close();}catch(IOException ignored){}}
+    public void close(){lifetime.close();}
     private void run(Listener listener)throws Exception{
         URI origin=new URI(creds.origin);String host=origin.getHost();
         if(host.startsWith("[")&&host.endsWith("]"))host=host.substring(1,host.length()-1);
         int port=origin.getPort()<0?443:origin.getPort();
-        Socket raw=new Socket();socket=raw;
-        if(closed){raw.close();return;}
+        Socket raw=new Socket();if(!lifetime.attach(raw))return;
         raw.connect(new InetSocketAddress(host,port),6000);raw.setSoTimeout(10000);raw.setKeepAlive(true);
         SSLSocket tls=(SSLSocket)((SSLSocketFactory)SSLSocketFactory.getDefault()).createSocket(raw,host,port,true);
-        socket=tls;if(closed){tls.close();return;}
+        try{
+        if(lifetime.isClosed())return;
         SSLParameters params=tls.getSSLParameters();params.setEndpointIdentificationAlgorithm("HTTPS");tls.setSSLParameters(params);tls.startHandshake();
         in=new DataInputStream(new BufferedInputStream(tls.getInputStream()));out=new BufferedOutputStream(tls.getOutputStream());
         byte[] nonce=new byte[16];RANDOM.nextBytes(nonce);String key=Base64.encodeToString(nonce,Base64.NO_WRAP);
@@ -62,16 +65,16 @@ final class HaLiveClient implements AutoCloseable {
         if(!expect.equals(headers.get("sec-websocket-accept"))||!"websocket".equalsIgnoreCase(headers.get("upgrade"))||
             !Arrays.asList(headers.getOrDefault("connection","").toLowerCase(Locale.ROOT).replace(" ","").split(",")).contains("upgrade")||
             headers.containsKey("sec-websocket-extensions")||headers.containsKey("sec-websocket-protocol"))throw new IOException();
-        if(!"auth_required".equals(read().optString("type")))throw new IOException();
+        if(!"auth_required".equals(read(65536).optString("type")))throw new IOException();
         send(new JSONObject().put("type","auth").put("access_token",creds.token));
-        if(!"auth_ok".equals(read().optString("type")))throw new IOException();
+        if(!"auth_ok".equals(read(65536).optString("type")))throw new IOException();
         send(new JSONObject().put("id",1).put("type","subscribe_events").put("event_type","state_changed"));
-        JSONObject ack=read();
+        JSONObject ack=read(65536);
         if(!"result".equals(ack.optString("type"))||ack.optInt("id")!=1||!ack.optBoolean("success"))throw new IOException();
         send(new JSONObject().put("id",2).put("type","get_states"));
         boolean ready=false;
-        while(!closed){
-            JSONObject message=read();String type=message.optString("type");
+        while(!lifetime.isClosed()){
+            JSONObject message=read(ready?4*1024*1024:LIMIT);String type=message.optString("type");
             if("result".equals(type)&&message.optInt("id")==2&&!ready){
                 if(!message.optBoolean("success"))throw new IOException();
                 JSONArray states=message.getJSONArray("result");if(states.length()>20000)throw new IOException();
@@ -86,6 +89,12 @@ final class HaLiveClient implements AutoCloseable {
                 if(e!=null&&!id.equals(e.id))throw new IOException();
                 listener.changed(id,e);
             }
+        }
+        }finally{
+            // Closing the raw transport first prevents a TLS close-notify from blocking.
+            LiveConnectionLifetime.closeQuietly(raw);
+            LiveConnectionLifetime.closeQuietly(tls);
+            LiveConnectionLifetime.closeQuietly(in);LiveConnectionLifetime.closeQuietly(out);
         }
     }
     private static HaEntity entity(JSONObject state){
@@ -103,7 +112,7 @@ final class HaLiveClient implements AutoCloseable {
     }
     private void send(JSONObject obj)throws IOException{frame(1,obj.toString().getBytes(StandardCharsets.UTF_8));}
     private void frame(int op,byte[] data)throws IOException{
-        if(closed)throw new IOException();
+        if(lifetime.isClosed())throw new IOException();
         out.write(0x80|op);
         if(data.length<126)out.write(0x80|data.length);
         else if(data.length<=65535){out.write(0x80|126);out.write(data.length>>>8);out.write(data.length);}
@@ -111,15 +120,15 @@ final class HaLiveClient implements AutoCloseable {
         byte[] mask=new byte[4];RANDOM.nextBytes(mask);out.write(mask);
         for(int i=0;i<data.length;i++)out.write(data[i]^mask[i%4]);out.flush();
     }
-    private JSONObject read()throws Exception{
+    private JSONObject read(int limit)throws Exception{
         ByteArrayOutputStream message=new ByteArrayOutputStream();boolean fragmented=false;
-        while(!closed){
+        while(!lifetime.isClosed()){
             int a=in.readUnsignedByte(),b=in.readUnsignedByte(),op=a&15;boolean fin=(a&128)!=0;
             if((a&112)!=0||(b&128)!=0)throw new IOException();
             long size=b&127;
             if(size==126){size=in.readUnsignedShort();if(size<126)throw new IOException();}
             else if(size==127){size=in.readLong();if(size<65536)throw new IOException();}
-            if(size<0||size>LIMIT||size+message.size()>LIMIT)throw new IOException();
+            if(size<0||size>limit||size+message.size()>limit)throw new IOException();
             if(op>=8&&(!fin||size>125))throw new IOException();
             byte[] data=new byte[(int)size];in.readFully(data);
             if(op==8)throw new EOFException();

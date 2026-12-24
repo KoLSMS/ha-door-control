@@ -2,6 +2,15 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 1.3.1
+
+- Harden foreground live status: close sockets off the UI thread, cancel on pause/stop, and ignore callbacks belonging to an older connection or activity.
+- Coalesce bursts of live updates and skip unchanged reported states to reduce UI work. No polling or automatic action retries.
+- Relay and script safety notes appear only for the corresponding access type.
+- Existing credentials, server profiles and command security remain unchanged.
+
+**Deutsch:** Stabilerer Live-Status bei Verbindungswechseln, Hintergrundwechseln und schnellen Statusänderungen. Relais- und Skripthinweise werden nur für den passenden Gerätetyp angezeigt. Die genaue Ursache sporadischer Abstürze ist ohne Geräteprotokoll nicht abschließend bestätigt.
+
 ## 1.3.0
 
 - Individual access icons; dark, light and system appearance; compact cards.

@@ -80,6 +80,27 @@ public final class DoorListTest {
         try{back.withCredentials(new HaCredentials("https://two.example",fake));throw new AssertionError();}catch(IllegalArgumentException expected){}
         try{back.add(new HaCredentials("https://two.example",fake));throw new AssertionError();}catch(IllegalArgumentException expected){}
         check(first.removeActive()==null);
+        // A stopped connection cannot synchronously close a socket from the UI caller.
+        java.util.List<Runnable> closes=new java.util.ArrayList<>();
+        java.util.concurrent.atomic.AtomicInteger closed=new java.util.concurrent.atomic.AtomicInteger();
+        LiveConnectionLifetime lifetime=new LiveConnectionLifetime(closes::add);
+        check(lifetime.attach(()->closed.incrementAndGet()));
+        lifetime.close();lifetime.close();
+        check(lifetime.isClosed()&&closed.get()==0&&closes.size()==1);
+        closes.remove(0).run();check(closed.get()==1);
+        check(!lifetime.attach(()->closed.incrementAndGet())&&closed.get()==2);
+        // High-frequency events maintain only the newest state and one scheduled UI delivery.
+        LiveUpdateQueue queue=new LiveUpdateQueue();
+        check(queue.snapshot(java.util.Collections.singletonList(new HaEntity("lock.test","","locked"))));
+        for(int i=0;i<10000;i++)check(!queue.changed("lock.test",new HaEntity("lock.test","","unlocked")));
+        check(!queue.changed("binary_sensor.test",null));
+        LiveUpdateQueue.Batch batch=queue.drain();
+        check(batch.snapshot.size()==1&&batch.changes.size()==2&&!batch.disconnected);
+        check(batch.changes.get("lock.test").state.equals("unlocked")&&batch.changes.containsKey("binary_sensor.test"));
+        check(queue.changed("lock.test",new HaEntity("lock.test","","locked")));
+        check(!queue.disconnect()&&!queue.changed("lock.test",new HaEntity("lock.test","","unlocked")));
+        check(queue.drain().disconnected);
+        check(!queue.changed("lock.test",null));
         System.out.println("DoorList and security model tests passed");
     }
 }

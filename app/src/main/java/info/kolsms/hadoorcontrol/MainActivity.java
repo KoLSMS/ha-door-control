@@ -31,7 +31,8 @@ public final class MainActivity extends Activity {
     private boolean compact,light;
     private String focusedDoor="";
     private HaLiveClient live;
-    private boolean liveConnected;
+    private boolean liveConnected,liveNeedsRefresh;
+    private final android.os.Handler liveHandler=new android.os.Handler(android.os.Looper.getMainLooper());
     private final Map<String,LinearLayout> statusViews=new HashMap<>();
     private ServerProfiles session;
     private boolean busy,refreshing;
@@ -94,21 +95,25 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle out){super.onSaveInstanceState(out);out.putString("page",page.name());}
     @Override protected void onStart(){super.onStart();visible=true;if(connectionForm==null)refresh();}
-    @Override protected void onResume(){super.onResume();resumed=true;if(content!=null)render();}
+    @Override protected void onResume(){
+        super.onResume();resumed=true;if(content!=null)render();
+        if(liveNeedsRefresh&&!busy&&connectionForm==null){liveNeedsRefresh=false;refresh();}
+        else if(!entities.isEmpty())startLive();
+    }
     @Override protected void onPause(){
-        resumed=false;pull.cancel();if(!refreshing)hideRefreshIndicator();
+        resumed=false;if(live!=null){liveNeedsRefresh=true;stopLive();}pull.cancel();if(!refreshing)hideRefreshIndicator();
         if(actionDialog!=null){actionDialog.dismiss();actionDialog=null;}
         if(commandPending){generation++;commandPending=false;busy=false;actionStatus=getString(R.string.action_uncertain);}
         super.onPause();
     }
     @Override protected void onStop(){
-        stopLive();visible=false;generation++;busy=false;refreshing=false;pull.cancel();hideRefreshIndicator();
+        stopLive();liveNeedsRefresh=false;visible=false;generation++;busy=false;refreshing=false;pull.cancel();hideRefreshIndicator();
         if(biometricCancel!=null){biometricCancel.cancel();biometricCancel=null;}
         entities=Collections.emptyList();connectionStatus="";super.onStop();
     }
     @Override protected void onDestroy(){
         if(android.os.Build.VERSION.SDK_INT>=33&&backCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
-        worker.shutdown();super.onDestroy();
+        stopLive();worker.shutdown();super.onDestroy();
     }
     @Override public void onBackPressed(){if(page!=Page.HOME)backPage();else super.onBackPressed();}
     private void updateBackNavigation(){
@@ -172,7 +177,7 @@ public final class MainActivity extends Activity {
         content.addView(row);gap(content,12);
     }
     private void render(){
-        content.removeAllViews();statusViews.clear();
+        content.removeAllViews();statusViews.clear();connectionView=null;
         switch(page){
             case SETTINGS:renderSettings();return;
             case MANAGE:renderManage();return;
@@ -223,7 +228,7 @@ public final class MainActivity extends Activity {
         settingsRow(R.string.manage_accesses,session==null?getString(R.string.connect):getString(R.string.access_count,current().all().size()),session!=null&&!busy,()->showPage(Page.MANAGE));
         if(session!=null)settingsRow(R.string.refresh,"",!busy,()->refresh());
         if(session!=null)settingsRow(R.string.live_status,getString(liveEnabled()?R.string.enabled:R.string.disabled),!busy,()->{
-            getPreferences(MODE_PRIVATE).edit().putBoolean("live_status",!liveEnabled()).apply();stopLive();render();if(liveEnabled())refresh();
+            getPreferences(MODE_PRIVATE).edit().putBoolean("live_status",!liveEnabled()).apply();stopLive();liveNeedsRefresh=false;refresh();
         });
         settingsRow(R.string.appearance,"",!busy,this::appearance);
         settingsRow(R.string.diagnostics,"",!busy,this::diagnostics);
@@ -368,31 +373,68 @@ public final class MainActivity extends Activity {
         catch(RuntimeException e){toast(R.string.shortcut_unavailable);}
     }
     private boolean liveEnabled(){return getPreferences(MODE_PRIVATE).getBoolean("live_status",false);}
-    private void stopLive(){HaLiveClient current=live;live=null;liveConnected=false;if(current!=null)current.close();}
+    private void stopLive(){
+        HaLiveClient current=live;live=null;liveConnected=false;
+        liveHandler.removeCallbacksAndMessages(null);
+        if(current!=null)current.close();
+    }
     private void startLive(){
-        if(session==null||!visible||busy||!liveEnabled()||live!=null)return;
+        if(session==null||!visible||!resumed||busy||isFinishing()||isDestroyed()||!liveEnabled()||live!=null)return;
         Set<String> watched=new HashSet<>();
         for(DoorProfile p:current().all())Collections.addAll(watched,p.entity,p.contactEntity,p.lockEntity,p.availabilityEntity);
         watched.remove("");if(watched.isEmpty())return;
         final HaLiveClient client=new HaLiveClient(session.credentials,watched);
-        live=client;
+        final LiveUpdateQueue queue=new LiveUpdateQueue();
+        live=client;liveNeedsRefresh=false;
+        // A burst of state_changed messages schedules at most one main-thread delivery.
+        final Runnable deliver=()->applyLiveBatch(client,queue.drain());
         client.start(new HaLiveClient.Listener(){
-            public void snapshot(List<HaEntity> list){runOnUiThread(()->{
-                if(live!=client||!visible||busy)return;entities=list;liveConnected=true;connectionStatus=getString(R.string.live_connected);if(page==Page.HOME&&connectionView!=null){connectionView.setText(connectionStatus);connectionView.setContentDescription(connectionStatus+". "+getString(R.string.refresh));}updateLiveRows();
-            });}
-            public void changed(String id,HaEntity state){runOnUiThread(()->{
-                if(live!=client||!visible||busy)return;
-                List<HaEntity> next=new ArrayList<>(entities);next.removeIf(e->e.id.equals(id));if(state!=null)next.add(state);entities=next;
-                if(page==Page.HOME)for(DoorProfile p:current().all())if(id.equals(p.entity)||id.equals(p.lockEntity)||id.equals(p.contactEntity)||id.equals(p.availabilityEntity)){
-                    LinearLayout row=statusViews.get(p.id);if(row!=null){row.removeAllViews();renderStates(row,p);row.setVisibility(row.getChildCount()==0?android.view.View.GONE:android.view.View.VISIBLE);}
-                }
-            });}
-            public void disconnected(){runOnUiThread(()->{if(live!=client)return;live=null;if(liveConnected)entities=Collections.emptyList();liveConnected=false;connectionStatus=getString(R.string.live_disconnected);if(page==Page.HOME&&!busy)render();});}
+            public void snapshot(List<HaEntity> list){if(queue.snapshot(list))liveHandler.postDelayed(deliver,100);}
+            public void changed(String id,HaEntity state){if(queue.changed(id,state))liveHandler.postDelayed(deliver,100);}
+            public void disconnected(){if(queue.disconnect())liveHandler.postDelayed(deliver,100);}
         });
     }
-    private void updateLiveRows(){
+    private void applyLiveBatch(HaLiveClient client,LiveUpdateQueue.Batch batch){
+        if(live!=client||!visible||!resumed||isFinishing()||isDestroyed()||session==null)return;
+        if(batch.disconnected){
+            live=null;
+            if(liveConnected)entities=Collections.emptyList();
+            liveConnected=false;connectionStatus=getString(R.string.live_disconnected);
+            updateConnectionLine();updateLiveRows(null);return;
+        }
+        Set<String> changed=new HashSet<>();
+        if(batch.snapshot!=null){
+            entities=new ArrayList<>(batch.snapshot);liveConnected=true;connectionStatus=getString(R.string.live_connected);
+            updateConnectionLine();
+        }
+        if(!batch.changes.isEmpty()){
+            Map<String,HaEntity> next=new LinkedHashMap<>();
+            for(HaEntity entity:entities)next.put(entity.id,entity);
+            for(Map.Entry<String,HaEntity> entry:batch.changes.entrySet()){
+                String id=entry.getKey();HaEntity old=next.get(id),value=entry.getValue();
+                if(value==null)next.remove(id);else next.put(id,value);
+                if(!sameDisplayedState(old,value))changed.add(id);
+            }
+            entities=new ArrayList<>(next.values());
+        }
+        if(batch.snapshot!=null)updateLiveRows(null);
+        else if(!changed.isEmpty())updateLiveRows(changed);
+    }
+    private static boolean sameDisplayedState(HaEntity a,HaEntity b){
+        return a==b||(a!=null&&b!=null&&Objects.equals(a.state,b.state)&&a.features==b.features);
+    }
+    private void updateConnectionLine(){
+        if(page==Page.HOME&&connectionView!=null){
+            connectionView.setText(connectionStatus);connectionView.setContentDescription(connectionStatus+". "+getString(R.string.refresh));
+        }
+    }
+    private void updateLiveRows(Set<String> changed){
         if(page!=Page.HOME)return;
-        for(DoorProfile p:current().all()){LinearLayout row=statusViews.get(p.id);if(row!=null){row.removeAllViews();renderStates(row,p);row.setVisibility(row.getChildCount()==0?android.view.View.GONE:android.view.View.VISIBLE);}}
+        for(DoorProfile p:current().all()){
+            if(changed!=null&&!changed.contains(p.entity)&&!changed.contains(p.lockEntity)&&!changed.contains(p.contactEntity)&&!changed.contains(p.availabilityEntity))continue;
+            LinearLayout row=statusViews.get(p.id);
+            if(row!=null){row.removeAllViews();renderStates(row,p);row.setVisibility(row.getChildCount()==0?android.view.View.GONE:android.view.View.VISIBLE);}
+        }
     }
     private void move(String id,int d){if(busy||page!=Page.MANAGE)return;DoorList list=copy(current());list.move(id,d);if(commitDoors(list))render();}
     private void reorder(String source,String target){DoorList list=copy(current());if(list.reorder(source,target)&&commitDoors(list))render();}
@@ -582,8 +624,8 @@ public final class MainActivity extends Activity {
         if(refreshIndicator!=null)refreshIndicator.setVisibility(android.view.View.GONE);
     }
     private void refresh(){
-        if(session==null||busy||!visible||connectionForm!=null){if(!refreshing)hideRefreshIndicator();return;}
-        stopLive();final HaCredentials creds=session.credentials;int g=++generation;
+        if(session==null||busy||!visible||isFinishing()||isDestroyed()||worker.isShutdown()||connectionForm!=null){if(!refreshing)hideRefreshIndicator();return;}
+        stopLive();liveNeedsRefresh=false;final HaCredentials creds=session.credentials;int g=++generation;
         busy=true;refreshing=true;long started=SystemClock.elapsedRealtime();
         // Keep the last snapshot visible, clearly marked as being refreshed; actions are disabled.
         connectionStatus=getString(R.string.refreshing);showRefreshIndicator(1f);render();
@@ -729,7 +771,7 @@ public final class MainActivity extends Activity {
             };
             query.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void onTextChanged(CharSequence s,int a,int before,int count){filter.run();}public void afterTextChanged(Editable e){}});
             filter.run();AlertDialog dlg=new AlertDialog.Builder(MainActivity.this).setTitle(R.string.select_entity).setView(l).setNegativeButton(R.string.cancel,null).create();dlg.show();
-            rows.setOnItemClickListener((parent,v,pos,rowId)->{HaEntity e=displayed.get(pos);id=e==null?"":e.id;update();dlg.dismiss();});
+            rows.setOnItemClickListener((parent,v,pos,rowId)->{if(pos<0||pos>=displayed.size())return;HaEntity e=displayed.get(pos);id=e==null?"":e.id;update();dlg.dismiss();});
         }
     }
     private void editor(DoorProfile existing){
@@ -747,10 +789,21 @@ public final class MainActivity extends Activity {
         final EntityPicker contact=new EntityPicker(l,R.string.contact,"binary_sensor",existing==null?"":existing.contactEntity,true);
         final EntityPicker lock=new EntityPicker(l,R.string.lock_sensor,"lock",existing==null?"":existing.lockEntity,true);
         final EntityPicker availability=new EntityPicker(l,R.string.availability_sensor,"binary_sensor",existing==null?"":existing.availabilityEntity,true);
-        types.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){main.setDomain(values[pos].domain());}public void onNothingSelected(android.widget.AdapterView<?> p){}});
         CheckBox confirm=new CheckBox(this);confirm.setText(R.string.confirm);confirm.setChecked(existing==null||existing.confirmation);l.addView(confirm);
         CheckBox bio=new CheckBox(this);bio.setText(R.string.bio);bio.setChecked(existing!=null&&existing.biometric);l.addView(bio);
-        l.addView(text(getString(R.string.relay_warning),12,WARN,false));l.addView(text(getString(R.string.script_warning),12,WARN,false));
+        TextView relayWarning=text(getString(R.string.relay_warning),12,WARN,false),scriptWarning=text(getString(R.string.script_warning),12,WARN,false);
+        l.addView(relayWarning);l.addView(scriptWarning);
+        java.util.function.Consumer<DoorProfile.Type> warnings=type->{
+            relayWarning.setVisibility(type==DoorProfile.Type.SWITCH?android.view.View.VISIBLE:android.view.View.GONE);
+            scriptWarning.setVisibility(type==DoorProfile.Type.SCRIPT?android.view.View.VISIBLE:android.view.View.GONE);
+        };
+        warnings.accept(initial);
+        types.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){
+                if(pos>=0&&pos<values.length){main.setDomain(values[pos].domain());warnings.accept(values[pos]);}
+            }
+            public void onNothingSelected(android.widget.AdapterView<?> p){}
+        });
         TextView error=text("",13,WARN,false);l.addView(error);
         AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(existing==null?R.string.add:R.string.edit).setView(wrap(l)).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.save,null);
         if(existing!=null)b.setNeutralButton(R.string.remove,(d,w)->new AlertDialog.Builder(this).setMessage(R.string.delete_live_question).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.remove,(dd,ww)->{if(session==null)return;DoorList list=copy(current());list.remove(existing.id);if(commitDoors(list))render();}).show());
