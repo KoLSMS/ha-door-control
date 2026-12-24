@@ -12,15 +12,15 @@ A free, unofficial, open-source Android app for controlling doors, gates, garage
 
 | Release channel | Download |
 | --- | --- |
-| Stable | [Version 1.6.1](https://github.com/KoLSMS/ha-door-control/releases/tag/v1.6.1) |
-| Release candidate | [Version 2.0.0-rc.1](https://github.com/KoLSMS/ha-door-control/releases/tag/v2.0.0-rc.1) |
+| Stable | [Version 2.0.0](https://github.com/KoLSMS/ha-door-control/releases/tag/v2.0.0) |
+| Previous release candidate | [Version 2.0.0-rc.1](https://github.com/KoLSMS/ha-door-control/releases/tag/v2.0.0-rc.1) |
 
-- **Android:** Android 11 (API 30) or newer. The 2.0.0 release candidate targets Android 16 (API 36).
+- **Android:** Android 11 (API 30) or newer. Version 2.0.0 targets Android 16 (API 36).
 - **Languages:** English and German. The app automatically follows Android's preferred supported language and uses English as its default fallback. Names supplied by the user or Home Assistant are not translated.
 - **Home Assistant:** A reachable HTTPS server and a long-lived access token are required.
-- **Updates:** Install the new project-signed APK over the previous version to keep your saved configuration. You do not need to uninstall it. A release candidate has a higher version code than the preceding stable release and cannot normally be downgraded in place.
+- **Updates:** Install the new project-signed APK over the previous version to keep your saved configuration. You do not need to uninstall it. The version code increases with each release; Android does not normally allow downgrading in place.
 
-Official APKs and SHA-256 checksums are available on GitHub Releases. The stable channel remains the recommended download. Release candidates are available separately for testing. The app is currently distributed through GitHub, not Google Play or F-Droid.
+Official APKs and SHA-256 checksums are available on GitHub Releases. The stable channel remains the recommended download. Earlier release candidates remain available in the release history. The app is currently distributed through GitHub, not Google Play or F-Droid.
 
 ## Features
 
@@ -51,7 +51,7 @@ Compatibility is based on the capabilities reported by Home Assistant, not the m
 - Refresh when opening the app, by pulling down, via the status line or from Settings. A fresh status is also requested after a completed command.
 - An optional foreground-only, read-only WebSocket subscription for live status changes. No recurring status polling.
 - Light, dark and system appearance, compact cards, semantic status colors and optional haptic feedback.
-- The 2.0.0 release candidate improves accessibility of headings, settings and the refresh action, and clears potentially stale states following an interrupted command.
+- Version 2.0.0 improves accessibility of headings, settings and the refresh action, and clears potentially stale states following an interrupted command.
 
 ### Home screen integration
 
@@ -84,7 +84,7 @@ HA Door Control is designed to communicate directly with your Home Assistant ins
 - Connections, access profiles and tokens are encrypted on-device using Android Keystore and AES-256-GCM.
 - Each access can require confirmation, device authentication (biometrics or screen lock), or both.
 - Actions use predefined Home Assistant services and exact entity targets, with capability, availability and foreground checks. Commands are not automatically retried.
-- The 2.0.0 release candidate adds a further authorization check after connection setup and immediately before writing the command body.
+- Version 2.0.0 adds a further authorization check after connection setup and immediately before writing the command body.
 - The credential form is protected from screenshots. The main views can be captured.
 - Configuration backups use AES-256-GCM and PBKDF2-HMAC-SHA256 with a user-selected password. Backups contain tokens and must be kept private. Restoring replaces the existing configuration only after explicit confirmation.
 - The optional manual update check contacts GitHub without sending Home Assistant credentials. Diagnostics are stored locally unless you explicitly export them.
@@ -98,7 +98,7 @@ Read the [privacy policy](docs/PRIVACY.md) and [security policy](SECURITY.md) fo
 The app is written in Java using the Android SDK, with no external runtime dependencies.
 
 - JDK 17 and a compatible Gradle installation (Gradle 8.13 for the configured Android Gradle Plugin).
-- Install the Android SDK platform matching the source branch: API 35 for the current stable source and API 36 for the 2.0.0 development source.
+- Install Android SDK Platform 36 and Build Tools 36.0.0 for version 2.0.0.
 - Open the project in Android Studio or build it using `gradle :app:assembleRelease`.
 - Run the model and security regression suite with `bash scripts/test-model.sh`.
 - Run the independent Android SDK build with `bash scripts/verify-android-source.sh` (requires the configured SDK and build-tools).

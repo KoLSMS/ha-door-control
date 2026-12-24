@@ -2,6 +2,17 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 2.0.0
+
+- Stable release of the tested 2.0.0 release candidate, targeting Android 16 (API 36).
+- Improved command authorization immediately before request-body transmission and fresh status after interrupted commands.
+- Improved accessibility of headings, settings and the refresh action.
+- Expanded automated security regression tests and independent Android SDK compilation.
+- Preserve the compact read-only widget, existing access profiles, settings and project signing identity.
+- No functional changes from 2.0.0-rc.1; the version code increases to support an in-place update.
+
+**Deutsch:** Stabile Freigabe der erfolgreich erprobten Testversion mit Android-16-Zielversion, verbesserter Befehlsabsicherung, Statusanzeige und Barrierefreiheit.
+
 ## 2.0.0-rc.1
 
 - Recheck foreground authorization after opening the HTTPS request stream, before writing the command body.
