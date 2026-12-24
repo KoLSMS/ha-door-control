@@ -2,6 +2,17 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 2.1.0
+
+- Stable release of the successfully tested 2.1.0 release candidate.
+- Optional battery percentage status with live updates and a low-battery color at 20% or less.
+- Related-entity suggestions in optional sensor and lock pickers; no automatic selection.
+- Support dedicated Home Assistant input-button helpers with existing action safeguards.
+- Preserve existing configurations and support restoring previous backup formats.
+- No functional changes from 2.1.0-rc.1. Version code increased for in-place updates.
+
+**Deutsch:** Stabile Version mit Batterieanzeige, Entitätsvorschlägen und Taster-Helfern. Das kompakte Widget bleibt unverändert.
+
 ## 2.1.0-rc.1
 
 - Show possible related entities in optional sensor and lock pickers using matching object-ID prefixes and Home Assistant device classes. Suggestions are never automatically selected; the full compatible list remains searchable.

@@ -10,9 +10,9 @@ A free, unofficial, open-source Android app for controlling doors, gates, garage
 
 ## Download and compatibility
 
-**Current release: [Version 2.0.0](https://github.com/KoLSMS/ha-door-control/releases/latest)**
+**Current release: [Version 2.1.0](https://github.com/KoLSMS/ha-door-control/releases/latest)**
 
-- **Android:** Android 11 (API 30) or newer. Version 2.0.0 targets Android 16 (API 36).
+- **Android:** Android 11 (API 30) or newer. Version 2.1.0 targets Android 16 (API 36).
 - **Languages:** English and German. The app automatically follows Android's preferred supported language and uses English as its default fallback. Names supplied by the user or Home Assistant are not translated.
 - **Home Assistant:** A reachable HTTPS server and a long-lived access token are required.
 - **Updates:** Install the new project-signed APK over the previous version to keep your saved configuration. You do not need to uninstall it. The version code increases with each release; Android does not normally allow downgrading in place.
@@ -25,8 +25,8 @@ Official APKs and SHA-256 checksums are available on GitHub Releases. The app is
 
 - Add, edit, delete and reorder any number of access points.
 - Choose individual names and icons; reorder with drag handles or arrow buttons.
-- Search for and select compatible entities directly from Home Assistant.
-- Optionally display door or gate position, lock state and device availability. Unconfigured status fields are hidden.
+- Search for and select compatible entities directly from Home Assistant. Potentially related status entities are suggested by matching entity-ID prefixes and device classes; each choice remains manual.
+- Optionally display door or gate position, lock state, device availability and battery percentage. Unconfigured status fields are hidden.
 - Reverse the interpretation of optional binary sensors when required.
 - Manage multiple named Home Assistant instances with separate encrypted connections and access profiles.
 
@@ -35,6 +35,7 @@ Official APKs and SHA-256 checksums are available on GitHub Releases. The app is
 | Home Assistant entity | Actions |
 | --- | --- |
 | `button` | Press (including ESPHome door openers) |
+| `input_button` | Press a dedicated button helper connected to an access automation |
 | `lock` | Unlock, lock and open the latch where supported |
 | `cover` | Open, close and stop where supported |
 | `switch` | Turn on a dedicated, automatically resetting relay |
@@ -47,6 +48,7 @@ Compatibility is based on the capabilities reported by Home Assistant, not the m
 - A clean access overview with neutral action buttons and status information.
 - Refresh when opening the app, by pulling down, via the status line or from Settings. A fresh status is also requested after a completed command.
 - An optional foreground-only, read-only WebSocket subscription for live status changes. No recurring status polling.
+- Optional battery percentage with foreground live updates and a warning color for values of 20% or less.
 - Light, dark and system appearance, compact cards, semantic status colors and optional haptic feedback.
 - Accessible headings, settings and refresh actions; potentially stale states are cleared following an interrupted command.
 
@@ -60,7 +62,7 @@ Widgets and shortcuts never send door commands directly. Widgets use available a
 
 ### Backup and maintenance
 
-- Manually export and restore a password-encrypted configuration backup, including connections, access tokens, access profiles and app preferences.
+- Manually export and restore a password-encrypted configuration backup, including connections, access tokens, access profiles and app preferences. Older backup formats can be restored.
 - Local diagnostics with predefined error categories and timestamps, without raw sensitive logs.
 - Manually check for new GitHub releases from Settings.
 
@@ -69,7 +71,7 @@ Widgets and shortcuts never send door commands directly. Widgets use available a
 1. Download and install the [signed APK](https://github.com/KoLSMS/ha-door-control/releases/latest).
 2. Open the app and configure your **Home Assistant connection** using the server's HTTPS base address and a long-lived access token. The form provides a direct link to your server's profile security page to create a token.
 3. Check and save the connection.
-4. Open **Settings → Manage access points** and add your first door, gate or smart lock. Select its device type and command entity, then optionally configure status entities and safety preferences.
+4. Open **Settings → Manage access points** and add your first door, gate or smart lock. Select its device type and command entity, then optionally configure status entities, battery status and safety preferences. Verify suggested matches before selecting them.
 5. Check the displayed status and test each access deliberately while present at the device.
 
 No example doors or simulated devices are preconfigured. See the [setup guide](docs/SETUP.md) for additional information.
@@ -95,7 +97,7 @@ Read the [privacy policy](docs/PRIVACY.md) and [security policy](SECURITY.md) fo
 The app is written in Java using the Android SDK, with no external runtime dependencies.
 
 - JDK 17 and a compatible Gradle installation (Gradle 8.13 for the configured Android Gradle Plugin).
-- Install Android SDK Platform 36 and Build Tools 36.0.0 for version 2.0.0.
+- Install Android SDK Platform 36 and Build Tools 36.0.0 for version 2.1.0.
 - Open the project in Android Studio or build it using `gradle :app:assembleRelease`.
 - Run the model and security regression suite with `bash scripts/test-model.sh`.
 - Run the independent Android SDK build with `bash scripts/verify-android-source.sh` (requires the configured SDK and build-tools).
