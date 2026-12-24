@@ -102,7 +102,9 @@ final class HaLiveClient implements AutoCloseable {
         if(!HaEntity.supported(id)||value.length()>80)return null;
         JSONObject attrs=state.optJSONObject("attributes");String name=attrs==null?id:attrs.optString("friendly_name",id);
         if(name.length()>160)name=name.substring(0,160);
-        return new HaEntity(id,name,value,attrs==null?0:attrs.optInt("supported_features"));
+        String cls=attrs==null?"":attrs.optString("device_class"),unit=attrs==null?"":attrs.optString("unit_of_measurement");
+        if(HaEntity.validId(id,"sensor")&&!"%".equals(unit))return null;
+        return new HaEntity(id,name,value,attrs==null?0:attrs.optInt("supported_features"),cls.length()>40?"":cls,unit.length()>16?"":unit);
     }
     private String line()throws IOException{
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();

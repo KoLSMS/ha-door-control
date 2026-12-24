@@ -133,7 +133,7 @@
     <string name="required_field_label">%1$s *</string>
     <string name="required_fields_legend">* Required field</string>
     <string name="sensor_help_title">Sensor information</string>
-    <string name="sensor_help_body">All three sensors are optional.\n\nDoor/gate contact: on means open, off means closed.\n\nLock state: select a lock entity to display locked or unlocked. Smart locks already use their own lock entity.\n\nAvailability sensor: on means available, off means unavailable. You can reverse on and off for either binary sensor. Unknown or unavailable sensor states are never reversed. The availability check before an action uses the same interpretation.</string>
+    <string name="sensor_help_body">All sensor fields are optional.\n\nDoor/gate contact: on means open, off means closed.\n\nLock state: select a lock entity to display locked or unlocked. Smart locks already use their own lock entity.\n\nAvailability sensor: on means available, off means unavailable. You can reverse on and off for either binary sensor. Unknown or unavailable sensor states are never reversed. The availability check before an action uses the same interpretation. Battery: select a sensor measuring percent. Possible matches are hints based on entity IDs and device classes; always verify the selected entities.</string>
     <string name="section_connection">Connection</string>
     <string name="section_accesses">Accesses</string>
     <string name="section_appearance">App</string>
@@ -197,4 +197,9 @@
     <string name="quick_shortcuts">App icon quick shortcuts</string>
     <string name="quick_shortcuts_help">Long-press the app icon to see up to four accesses from the active instance. The launcher can see these names. Every shortcut opens the app only. Individually pinned shortcuts remain until you remove them from your home screen.</string>
     <string name="shortcut_missing">This access no longer exists.</string>
+    <string name="input_button_type">Button helper</string>
+    <string name="input_button_warning">Choose only a button helper connected to a dedicated access automation.</string>
+    <string name="battery_sensor">Battery percentage sensor</string>
+    <string name="battery_level">Battery</string>
+    <string name="suggested_entity">Possible match</string>
 </resources>

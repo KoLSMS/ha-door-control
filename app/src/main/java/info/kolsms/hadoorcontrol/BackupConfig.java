@@ -16,7 +16,7 @@ final class BackupConfig {
     byte[] encode()throws IOException {
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
         try(DataOutputStream out=new DataOutputStream(bytes)){
-            out.writeInt(1);out.writeUTF(theme);out.writeBoolean(compact);out.writeBoolean(live);out.writeBoolean(haptic);
+            out.writeInt(2);out.writeUTF(theme);out.writeBoolean(compact);out.writeBoolean(live);out.writeBoolean(haptic);
             List<ServerProfiles> servers=session.all();out.writeInt(servers.size());
             for(ServerProfiles server:servers){
                 out.writeUTF(server.credentials.origin);out.writeUTF(server.credentials.token);out.writeUTF(server.name);
@@ -25,7 +25,7 @@ final class BackupConfig {
                     out.writeUTF(d.id);out.writeUTF(d.name);out.writeUTF(d.type.name());
                     out.writeBoolean(d.confirmation);out.writeBoolean(d.biometric);
                     out.writeUTF(d.entity);out.writeUTF(d.contactEntity);out.writeUTF(d.lockEntity);out.writeUTF(d.availabilityEntity);
-                    out.writeUTF(d.icon.name());out.writeBoolean(d.contactInverted);out.writeBoolean(d.availabilityInverted);
+                    out.writeUTF(d.icon.name());out.writeBoolean(d.contactInverted);out.writeBoolean(d.availabilityInverted);out.writeUTF(d.batteryEntity);
                     if(bytes.size()>BackupCrypto.MAX_PLAINTEXT)throw new IOException("Backup too large");
                 }
                 if(bytes.size()>BackupCrypto.MAX_PLAINTEXT)throw new IOException("Backup too large");
@@ -36,7 +36,7 @@ final class BackupConfig {
     static BackupConfig decode(byte[] plain)throws IOException{
         if(plain.length==0||plain.length>BackupCrypto.MAX_PLAINTEXT)throw new IOException("Invalid backup size");
         try(DataInputStream in=new DataInputStream(new ByteArrayInputStream(plain))){
-            if(in.readInt()!=1)throw new IOException("Invalid backup version");
+            int version=in.readInt();if(version!=1&&version!=2)throw new IOException("Invalid backup version");
             String theme=in.readUTF();boolean compact=in.readBoolean(),live=in.readBoolean(),haptic=in.readBoolean();
             int servers=in.readInt();if(servers<1||servers>in.available()/8)throw new IOException("Invalid server count");
             List<ServerProfiles> result=new ArrayList<>();Set<String> origins=new HashSet<>(),ids=new HashSet<>();
@@ -51,7 +51,7 @@ final class BackupConfig {
                     boolean confirm=in.readBoolean(),bio=in.readBoolean();
                     String entity=in.readUTF(),contact=in.readUTF(),lock=in.readUTF(),availability=in.readUTF();
                     DoorProfile.Icon icon=DoorProfile.Icon.valueOf(in.readUTF());boolean invertContact=in.readBoolean(),invertAvailability=in.readBoolean();
-                    doors.add(DoorProfile.live(id,label,type,confirm,bio,entity,contact,lock,availability,icon,invertContact,invertAvailability));
+                    doors.add(DoorProfile.live(id,label,type,confirm,bio,entity,contact,lock,availability,icon,invertContact,invertAvailability,version>=2?in.readUTF():""));
                 }
                 result.add(new ServerProfiles(creds,doors).withName(name));
             }

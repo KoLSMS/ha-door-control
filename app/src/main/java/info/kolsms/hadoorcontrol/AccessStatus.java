@@ -15,7 +15,7 @@ enum AccessStatus {
     static AccessStatus device(HaEntity e,DoorProfile.Type type){
         AccessStatus missing=missing(e);
         // A button may legitimately have no last-pressed timestamp.
-        if(e!=null&&"unknown".equals(e.state)&&type==DoorProfile.Type.BUTTON)return AVAILABLE;
+        if(e!=null&&"unknown".equals(e.state)&&(type==DoorProfile.Type.BUTTON||type==DoorProfile.Type.INPUT_BUTTON))return AVAILABLE;
         return missing==null?AVAILABLE:missing;
     }
     static AccessStatus contact(HaEntity e){return contact(e,false);}

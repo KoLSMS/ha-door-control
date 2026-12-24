@@ -46,7 +46,7 @@ final class HaReadClient {
         int count=0;
         while(r.hasNext()){
             if(++count>MAX_ENTITIES)throw new Problem(Failure.TOO_LARGE);
-            String id="",state="",name="";int features=0;
+            String id="",state="",name="",deviceClass="",unit="";int features=0;
             r.beginObject();
             while(r.hasNext()){
                 switch(r.nextName()){
@@ -58,6 +58,8 @@ final class HaReadClient {
                         while(r.hasNext()){
                             String attr=r.nextName();
                             if("friendly_name".equals(attr))name=stringOrEmpty(r);
+                            else if("device_class".equals(attr))deviceClass=stringOrEmpty(r);
+                            else if("unit_of_measurement".equals(attr))unit=stringOrEmpty(r);
                             else if("supported_features".equals(attr)&&r.peek()==JsonToken.NUMBER)features=r.nextInt();
                             else r.skipValue();
                         }
@@ -69,7 +71,7 @@ final class HaReadClient {
             if(HaEntity.supported(id)&&seen.add(id)){
                 if(name.length()>160)name=name.substring(0,160);
                 if(state.length()>80)state="";
-                entities.add(new HaEntity(id,name,state,features));
+                if(!HaEntity.validId(id,"sensor")||"%".equals(unit))entities.add(new HaEntity(id,name,state,features,deviceClass.length()>40?"":deviceClass,unit.length()>16?"":unit));
             }
         }
         r.endArray();

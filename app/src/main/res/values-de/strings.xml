@@ -133,7 +133,7 @@
     <string name="required_field_label">%1$s *</string>
     <string name="required_fields_legend">* Pflichtfeld</string>
     <string name="sensor_help_title">Sensorhinweise</string>
-    <string name="sensor_help_body">Alle drei Sensorangaben sind freiwillig.\n\nTür-/Torkontakt: on bedeutet offen, off bedeutet geschlossen.\n\nSchlosszustand: Wähle eine Schlossentität, um den Verriegelungszustand anzuzeigen. Bei Smart Locks wird bereits die eigene Schlossentität verwendet.\n\nVerfügbarkeitssensor: on bedeutet erreichbar, off bedeutet nicht erreichbar. Bei beiden Binärsensoren kannst du on und off umkehren. Unbekannte oder nicht verfügbare Sensorzustände bleiben unverändert. Die Verfügbarkeitsprüfung vor einer Aktion berücksichtigt diese Einstellung ebenfalls.</string>
+    <string name="sensor_help_body">Alle Sensorangaben sind freiwillig.\n\nTür-/Torkontakt: on bedeutet offen, off bedeutet geschlossen.\n\nSchlosszustand: Wähle eine Schlossentität, um den Verriegelungszustand anzuzeigen. Bei Smart Locks wird bereits die eigene Schlossentität verwendet.\n\nVerfügbarkeitssensor: on bedeutet erreichbar, off bedeutet nicht erreichbar. Bei beiden Binärsensoren kannst du on und off umkehren. Unbekannte oder nicht verfügbare Sensorzustände bleiben unverändert. Die Verfügbarkeitsprüfung vor einer Aktion berücksichtigt diese Einstellung ebenfalls. Batterie: Wähle einen Sensor mit Prozentwert. Vorschläge beruhen auf Entitäts-IDs und Geräteklassen; prüfe jede gewählte Entität.</string>
     <string name="section_connection">Verbindung</string>
     <string name="section_accesses">Zugänge</string>
     <string name="section_appearance">App</string>
@@ -197,4 +197,9 @@
     <string name="quick_shortcuts">App-Symbol-Schnellzugriffe</string>
     <string name="quick_shortcuts_help">Halte das App-Symbol gedrückt, um bis zu vier Zugänge der aktiven Instanz anzuzeigen. Der Android-Launcher sieht diese Namen. Jeder Schnellzugriff öffnet nur die App. Einzeln angeheftete Verknüpfungen bleiben bestehen, bis du sie vom Startbildschirm entfernst.</string>
     <string name="shortcut_missing">Dieser Zugang ist nicht mehr eingerichtet.</string>
+    <string name="input_button_type">Taster-Helfer</string>
+    <string name="input_button_warning">Wähle nur einen Taster-Helfer, der mit einer für diesen Zugang vorgesehenen Automation verbunden ist.</string>
+    <string name="battery_sensor">Batteriestandsensor</string>
+    <string name="battery_level">Batterie</string>
+    <string name="suggested_entity">Möglicherweise passend</string>
 </resources>

@@ -2,6 +2,17 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top.
 
+## 2.1.0-rc.1
+
+- Show possible related entities in optional sensor and lock pickers using matching object-ID prefixes and Home Assistant device classes. Suggestions are never automatically selected; the full compatible list remains searchable.
+- Add an optional percentage-based battery sensor per access, including foreground live status and a low-battery color at 20% or less. Unconfigured battery fields remain hidden; the compact widget is unchanged.
+- Support dedicated Home Assistant input-button helpers through an allowlisted press action with existing confirmation, authentication, availability and foreground safeguards.
+- Preserve existing configurations and support importing older encrypted backup payloads. Newly written backups include the battery entity.
+- Add regression tests for helper actions, matching hints, malformed battery values and backup migration.
+- Keep English and German translations aligned.
+
+**Deutsch:** Optionale Batterieanzeige, passende Entitätsvorschläge, Taster-Helfer als Zugangstyp und kompatible Wiederherstellung älterer Sicherungen.
+
 ## 2.0.0
 
 - Stable release of the tested 2.0.0 release candidate, targeting Android 16 (API 36).
