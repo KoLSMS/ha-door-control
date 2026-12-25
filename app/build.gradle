@@ -6,8 +6,8 @@ android {
         applicationId 'info.kolsms.hadoorcontrol'
         minSdk 30
         targetSdk 36
-        versionCode 25
-        versionName '2.2.0'
+        versionCode 26
+        versionName '2.2.1'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

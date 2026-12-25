@@ -2,6 +2,13 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top, written in English only.
 
+## 2.2.1
+
+- Fix command acknowledgements that remained visible indefinitely.
+- Show a neutral, localized acknowledgement specific to the requested command and dismiss it after three seconds; keep errors and uncertain outcomes visible.
+- Keep command authorization, device status verification, connection handling and stored configuration unchanged.
+- Increase the version code for in-place updates.
+
 ## 2.2.0
 
 - Stable release of the maintainer-tested compact settings layout from 2.1.1-rc.1.

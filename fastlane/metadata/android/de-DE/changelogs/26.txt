@@ -1,0 +1,1 @@
+Gesendete Befehle werden jetzt verständlich und neutral bestätigt. Die Meldung verschwindet nach drei Sekunden. Warnungen bleiben sichtbar.

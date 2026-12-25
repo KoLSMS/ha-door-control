@@ -221,6 +221,23 @@ public final class DoorListTest {
         }
         DoorProfile oldRestored=BackupConfig.decode(oldBytes.toByteArray()).session.doors.all().get(0);
         check(oldRestored.id.equals(reversed.id)&&oldRestored.batteryEntity.isEmpty()&&oldRestored.contactInverted);
+        // Acknowledgements expire, even when a refresh re-renders the UI.
+        ActionFeedback feedback=new ActionFeedback();
+        feedback.set("sent",ActionFeedback.Kind.ACKNOWLEDGED,100);
+        check(!feedback.expire(3099)&&feedback.message().equals("sent"));
+        check(feedback.expire(3100)&&feedback.message().isEmpty());
+        feedback.set("pending",ActionFeedback.Kind.PENDING,4000);
+        check(!feedback.expire(10000)&&feedback.message().equals("pending"));
+        feedback.set("sent",ActionFeedback.Kind.ACKNOWLEDGED,10000);
+        feedback.set("uncertain",ActionFeedback.Kind.WARNING,11000);
+        check(!feedback.expire(13000)&&feedback.message().equals("uncertain"));
+        feedback.set("sent",ActionFeedback.Kind.ACKNOWLEDGED,14000);
+        feedback.set("new",ActionFeedback.Kind.ACKNOWLEDGED,16000);
+        check(!feedback.expire(17000)&&feedback.message().equals("new"));
+        check(feedback.expire(19000)&&feedback.message().isEmpty());
+        feedback.set("sent",ActionFeedback.Kind.ACKNOWLEDGED,20000);
+        feedback.clear();
+        check(!feedback.expire(23000)&&feedback.message().isEmpty());
         System.out.println("DoorList and security model tests passed");
     }
 }

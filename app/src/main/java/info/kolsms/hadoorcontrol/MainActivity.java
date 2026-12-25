@@ -50,7 +50,17 @@ public final class MainActivity extends Activity {
     private static final int EXPORT_BACKUP=150,IMPORT_BACKUP=151;
     private static final AtomicBoolean COMMAND_RUNNING=new AtomicBoolean(false);
     private static final AtomicLong LAST_COMMAND=new AtomicLong(-10000L);
-    private String actionStatus="";
+    private final ActionFeedback actionFeedback=new ActionFeedback();
+    // Separate from liveHandler: stopping live updates must not cancel feedback expiry.
+    private final android.os.Handler feedbackHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable expireFeedback=()->{
+        if(actionFeedback.expire(SystemClock.elapsedRealtime())&&visible&&resumed&&!isFinishing()&&!isDestroyed()&&page==Page.HOME)render();
+    };
+    private void setActionStatus(String message,ActionFeedback.Kind kind){
+        feedbackHandler.removeCallbacks(expireFeedback);
+        actionFeedback.set(message,kind,SystemClock.elapsedRealtime());
+        if(kind==ActionFeedback.Kind.ACKNOWLEDGED)feedbackHandler.postDelayed(expireFeedback,ActionFeedback.ACKNOWLEDGEMENT_MS);
+    }
     private volatile int generation;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private List<HaEntity> entities=Collections.emptyList();
@@ -123,7 +133,7 @@ public final class MainActivity extends Activity {
         if(commandPending){
             generation++;commandPending=false;busy=false;
             entities=Collections.emptyList();connectionStatus=getString(R.string.refresh_after_command);
-            actionStatus=getString(R.string.action_uncertain);liveNeedsRefresh=true;
+            setActionStatus(getString(R.string.action_uncertain),ActionFeedback.Kind.WARNING);liveNeedsRefresh=true;
         }
         super.onPause();
     }
@@ -134,7 +144,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy(){
         if(android.os.Build.VERSION.SDK_INT>=33&&backCallback!=null)getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
-        stopLive();worker.shutdown();super.onDestroy();
+        feedbackHandler.removeCallbacks(expireFeedback);stopLive();worker.shutdown();super.onDestroy();
     }
     @Override public void onBackPressed(){if(page!=Page.HOME)backPage();else super.onBackPressed();}
     private void updateBackNavigation(){
@@ -166,7 +176,7 @@ public final class MainActivity extends Activity {
     private void widgetSnapshot(boolean valid,Set<String> changed){if(visible&&resumed)DoorWidgetProvider.foregroundSnapshot(this,session,entities,changed,valid);}
     private void resetConnectionView(){focusedDoor="";updateLauncherEntries();
         stopLive();generation++;busy=false;refreshing=false;pull.cancel();hideRefreshIndicator();
-        actionStatus="";entities=Collections.emptyList();connectionStatus="";showPage(Page.HOME);
+        feedbackHandler.removeCallbacks(expireFeedback);actionFeedback.clear();entities=Collections.emptyList();connectionStatus="";showPage(Page.HOME);
     }
     private GradientDrawable shape(int color,int radius){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(radius));return g;}
     private TextView text(String value,int sp,int color,boolean bold){
@@ -219,7 +229,13 @@ public final class MainActivity extends Activity {
         if(!session.others.isEmpty()){
             Button choose=btn(session.displayName()+"  ▾",false);choose.setContentDescription(getString(R.string.switch_server,session.displayName()));choose.setEnabled(!busy);choose.setOnClickListener(v->serverPicker());content.addView(choose);
         }else if(!session.name.isEmpty())content.addView(text(session.name,14,MUTED,true));
-        if(!actionStatus.isEmpty()){gap(content,10);content.addView(text(actionStatus,14,WARN,true));}
+        actionFeedback.expire(SystemClock.elapsedRealtime());
+        if(!actionFeedback.message().isEmpty()){
+            gap(content,10);
+            TextView feedback=text(actionFeedback.message(),14,actionFeedback.kind()==ActionFeedback.Kind.WARNING?WARN:MUTED,true);
+            feedback.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            content.addView(feedback);
+        }
         gap(content,12);TextView doorsHeading=text(getString(R.string.my_doors),22,FG,true);doorsHeading.setAccessibilityHeading(true);content.addView(doorsHeading);gap(content,12);
         List<DoorProfile> list=current().all();
         if(list.isEmpty()){
@@ -812,12 +828,12 @@ public final class MainActivity extends Activity {
                     @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result){
                         if(g!=generation||biometricCancel!=signal)return;
                         biometricCancel=null;busy=false;
-                        if(!visible||!resumed||deviceLocked()){actionStatus=getString(R.string.action_cancelled);render();return;}
+                        if(!visible||!resumed||deviceLocked()){setActionStatus(getString(R.string.action_cancelled),ActionFeedback.Kind.WARNING);render();return;}
                         sendAction(p,action);
                     }
                     @Override public void onAuthenticationError(int code,CharSequence err){
                         if(g!=generation||biometricCancel!=signal)return;
-                        biometricCancel=null;busy=false;actionStatus=getString(R.string.action_cancelled);render();
+                        biometricCancel=null;busy=false;setActionStatus(getString(R.string.action_cancelled),ActionFeedback.Kind.WARNING);render();
                     }
                 });
         }catch(RuntimeException e){biometricCancel=null;busy=false;toast(R.string.auth_unavailable);render();}
@@ -828,24 +844,36 @@ public final class MainActivity extends Activity {
         // Capture the exact authorized profile and credentials, never a later selection.
         final HaCredentials creds=session.credentials;
         final int g=++generation;
-        stopLive();widgetSnapshot(false,null);commandPending=true;busy=true;actionStatus=getString(R.string.action_running);render();
+        stopLive();widgetSnapshot(false,null);commandPending=true;busy=true;setActionStatus(getString(R.string.action_running),ActionFeedback.Kind.PENDING);render();
         try{
             worker.execute(()->{
-                String message;
+                String message;boolean acknowledged=false;
                 try{
                     HaCommandClient.execute(creds,p,action,()->g==generation&&visible&&resumed&&!deviceLocked());
-                    message=getString(R.string.action_sent);
+                    message=getString(acknowledgementMessage(action));acknowledged=true;
                 }catch(HaCommandClient.Problem e){log(DiagnosticHistory.Code.COMMAND_ERROR);message=commandError(e);}
                 catch(RuntimeException e){log(DiagnosticHistory.Code.COMMAND_ERROR);message=getString(R.string.action_uncertain);}
                 finally{LAST_COMMAND.set(SystemClock.elapsedRealtime());COMMAND_RUNNING.set(false);}
-                final String result=message;
+                final String result=message;final boolean wasAcknowledged=acknowledged;
                 runOnUiThread(()->{
                     if(g!=generation||!visible||isFinishing()||isDestroyed())return;
                     commandPending=false;busy=false;entities=Collections.emptyList();connectionStatus=getString(R.string.refresh_after_command);
-                    actionStatus=result;render();if(resumed)refresh();
+                    setActionStatus(result,wasAcknowledged?ActionFeedback.Kind.ACKNOWLEDGED:ActionFeedback.Kind.WARNING);render();if(resumed)refresh();
                 });
             });
-        }catch(RejectedExecutionException e){COMMAND_RUNNING.set(false);commandPending=false;busy=false;actionStatus=getString(R.string.action_cancelled);render();}
+        }catch(RejectedExecutionException e){COMMAND_RUNNING.set(false);commandPending=false;busy=false;setActionStatus(getString(R.string.action_cancelled),ActionFeedback.Kind.WARNING);render();}
+    }
+    private int acknowledgementMessage(DoorAction action){
+        switch(action){
+            case PRESS:case PRESS_HELPER:case OPEN_LOCK:case OPEN_COVER:return R.string.action_open_sent;
+            case UNLOCK:return R.string.action_unlock_sent;
+            case LOCK:return R.string.action_lock_sent;
+            case CLOSE_COVER:return R.string.action_close_sent;
+            case STOP_COVER:return R.string.action_stop_sent;
+            case SWITCH_ON:return R.string.action_switch_sent;
+            case SCRIPT_RUN:return R.string.action_script_sent;
+            default:return R.string.action_sent;
+        }
     }
     private String commandError(HaCommandClient.Problem e){
         switch(e.failure){

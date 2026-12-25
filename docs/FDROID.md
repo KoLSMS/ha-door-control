@@ -5,7 +5,7 @@ This project is distributed through GitHub. F-Droid inclusion is planned, not ap
 ## Source and build
 
 - Package ID: `info.kolsms.hadoorcontrol`
-- Initial proposed stable build: `v2.2.0` (version code 25)
+- Initial proposed stable build: `v2.2.1` (version code 26)
 - License: Apache-2.0. Java and Android SDK APIs only; no external runtime dependencies.
 - Build with JDK 17, Android SDK Platform 36 and Build Tools 36.0.0, plus Python 3 and zip. Set `ANDROID_HOME` to the SDK root and run `bash scripts/test-model.sh` and `bash scripts/verify-android-source.sh`. The latter produces `build/ci-unsigned/aligned.apk` without any signing credentials or dependency downloads.
 - Use the existing official SDK build path rather than switching to Gradle or the alternative ECJ build, which may produce different bytes.

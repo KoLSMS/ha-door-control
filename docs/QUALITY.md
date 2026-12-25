@@ -9,6 +9,7 @@ This checklist is a release gate, not a claim that all checks have passed. The s
 - Connection: initial setup with empty list, invalid token, revoked token, TLS errors, offline/reconnection, switching between instances, foreground/live and manual refresh without scheduled polling.
 - Commands: test only with a dedicated test access under supervision. Confirm/cancel, optional device authentication, rapid taps, foreground loss during connection setup, disabled/unavailable entities and interrupted network. Verify no duplicate or background command; an HTTP acknowledgement is not proof of actual movement.
 - Storage: update over the previous signed APK, check all settings and accesses survive; test backup with correct/wrong password, corrupted backup, restoring only after explicit confirmation and device locking. Never use real credentials in fixtures.
+- Command feedback: verify acknowledgement text for each action, neutral styling, three-second expiry during refresh/live updates, and persistence of errors or uncertain outcomes; never treat an acknowledgement as physical state confirmation.
 - Accessibility: keyboard and TalkBack focus, headings, action labels, readable states without relying on color, large text and touch targets.
 - Publication: APK certificate must match the installed release, version code must increase, SHA-256 must match, manifest must not be debuggable, no signing key or credentials in the repository. Use the existing changelog rather than creating individual notes files.
 

@@ -72,7 +72,14 @@
     <string name="close_cover">Close</string>
     <string name="confirm_action">%1$s: %2$s?</string>
     <string name="action_running">Requesting action…</string>
-    <string name="action_sent">Action accepted. Actual device state not yet confirmed.</string>
+    <string name="action_sent">Command sent.</string>
+    <string name="action_open_sent">Opening command sent.</string>
+    <string name="action_unlock_sent">Unlock command sent.</string>
+    <string name="action_lock_sent">Lock command sent.</string>
+    <string name="action_close_sent">Closing command sent.</string>
+    <string name="action_stop_sent">Stop command sent.</string>
+    <string name="action_switch_sent">Switch-on command sent.</string>
+    <string name="action_script_sent">Script start requested.</string>
     <string name="action_uncertain">The action may have taken place. Check the actual state before trying again.</string>
     <string name="action_cancelled">Action cancelled.</string>
     <string name="action_unsupported">Action not supported by this device in its current state.</string>

@@ -1,0 +1,1 @@
+Command acknowledgements now use clear, neutral wording and disappear after three seconds. Warnings and uncertain outcomes remain visible.

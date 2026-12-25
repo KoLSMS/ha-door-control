@@ -72,7 +72,14 @@
     <string name="close_cover">Schließen</string>
     <string name="confirm_action">%1$s: %2$s?</string>
     <string name="action_running">Aktion wird angefordert…</string>
-    <string name="action_sent">Aktion angenommen. Tatsächlicher Gerätezustand noch nicht bestätigt.</string>
+    <string name="action_sent">Befehl gesendet.</string>
+    <string name="action_open_sent">Öffnungsbefehl gesendet.</string>
+    <string name="action_unlock_sent">Entriegelungsbefehl gesendet.</string>
+    <string name="action_lock_sent">Verriegelungsbefehl gesendet.</string>
+    <string name="action_close_sent">Schließbefehl gesendet.</string>
+    <string name="action_stop_sent">Stoppbefehl gesendet.</string>
+    <string name="action_switch_sent">Einschaltbefehl gesendet.</string>
+    <string name="action_script_sent">Skriptstart angefordert.</string>
     <string name="action_uncertain">Die Aktion wurde möglicherweise ausgeführt. Prüfe den tatsächlichen Zustand, bevor du es erneut versuchst.</string>
     <string name="action_cancelled">Aktion abgebrochen.</string>
     <string name="action_unsupported">Dieses Gerät unterstützt die Aktion im aktuellen Zustand nicht.</string>

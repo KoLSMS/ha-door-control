@@ -10,9 +10,9 @@ Repo: https://github.com/KoLSMS/ha-door-control.git
 Binaries: https://github.com/KoLSMS/ha-door-control/releases/download/v%v/HA-Door-Control-%v.apk
 
 Builds:
-  - versionName: 2.2.0
-    versionCode: 25
-    commit: v2.2.0
+  - versionName: 2.2.1
+    versionCode: 26
+    commit: v2.2.1
     build:
       - export ANDROID_HOME=$$SDK$$
       - export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
@@ -23,5 +23,5 @@ Builds:
 AllowedAPKSigningKeys: 9bde948d33d0bffd70218555bd65fde414c47718346bedbf0a0682a972d25706
 AutoUpdateMode: None
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
-CurrentVersion: 2.2.0
-CurrentVersionCode: 25
+CurrentVersion: 2.2.1
+CurrentVersionCode: 26
