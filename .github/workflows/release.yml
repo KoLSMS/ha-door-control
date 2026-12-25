@@ -36,23 +36,23 @@ jobs:
       - name: Checkout the separately signed public release asset
         uses: actions/checkout@v4
         with:
-          ref: '5a27fb343e9d2d57db7dc673eab870bddfb555b0'
+          ref: '49262ea50d6d4a51cf52cb65161da85f5c6859fc'
           path: signed-assets
           persist-credentials: false
       - name: Verify the exact non-debuggable release APK
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp signed-assets/HA-Door-Control-2.2.0.apk dist/
-          apk=dist/HA-Door-Control-2.2.0.apk
-          echo '5fe716dc3503e0a1b50d58b0486990b13021e167b36cbcc478f69b7bffd98fcd  '"$apk" | sha256sum -c
+          cp signed-assets/HA-Door-Control-2.2.1.apk dist/
+          apk=dist/HA-Door-Control-2.2.1.apk
+          echo 'afba6e1d0e8b8de156e7cff0d1c302304e539e8e240aabc55ce7055a0c69ea13  '"$apk" | sha256sum -c
           tools="$ANDROID_HOME/build-tools/36.0.0"
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee /tmp/release-cert.txt
           grep -F '9bde948d33d0bffd70218555bd65fde414c47718346bedbf0a0682a972d25706' /tmp/release-cert.txt
           "$tools/aapt2" dump badging "$apk" | tee /tmp/release-badging.txt
           grep -F "name='info.kolsms.hadoorcontrol'" /tmp/release-badging.txt
-          grep -F "versionCode='25'" /tmp/release-badging.txt
-          grep -F "versionName='2.2.0'" /tmp/release-badging.txt
+          grep -F "versionCode='26'" /tmp/release-badging.txt
+          grep -F "versionName='2.2.1'" /tmp/release-badging.txt
           grep -F "minSdkVersion:'30'" /tmp/release-badging.txt
           grep -F "targetSdkVersion:'36'" /tmp/release-badging.txt
           # Compare the signed payload against the independent official SDK build.
@@ -70,7 +70,7 @@ jobs:
           if "$tools/aapt2" dump badging "$apk" | grep -F 'application-debuggable'; then echo 'Debuggable APK rejected'; exit 1; fi
           "$tools/aapt2" dump permissions "$apk" | grep -F 'android.permission.USE_BIOMETRIC'
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
-          python3 scripts/release-notes.py 2.2.0 > dist/RELEASE_NOTES.md
+          python3 scripts/release-notes.py 2.2.1 > dist/RELEASE_NOTES.md
       - uses: actions/upload-artifact@v4
         with:
           name: signed-release
@@ -93,15 +93,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=v2.2.0
+          tag=v2.2.1
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'Release already exists; leaving assets unchanged.'
             exit 0
           fi
           (cd dist && sha256sum -c SHA256SUMS.txt)
-          gh release create "$tag" dist/HA-Door-Control-2.2.0.apk dist/SHA256SUMS.txt \
+          gh release create "$tag" dist/HA-Door-Control-2.2.1.apk dist/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title 'HA Door Control 2.2.0' --notes-file dist/RELEASE_NOTES.md
+            --title 'HA Door Control 2.2.1' --notes-file dist/RELEASE_NOTES.md
 
 
 
