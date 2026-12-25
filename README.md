@@ -10,7 +10,7 @@ A free, unofficial, open-source Android app for controlling doors, gates, garage
 
 ## Download and compatibility
 
-**Current release: [Version 2.1.0](https://github.com/KoLSMS/ha-door-control/releases/latest)**
+**Current release: [Version 2.2.0](https://github.com/KoLSMS/ha-door-control/releases/latest)**
 
 - **Minimum Android version:** Android 11 (API 30).
 - **Target SDK:** Android 16 (API 36).
@@ -18,7 +18,7 @@ A free, unofficial, open-source Android app for controlling doors, gates, garage
 - **Home Assistant:** A reachable HTTPS server and a long-lived access token are required.
 - **Updates:** Install the new project-signed APK over the previous version to keep your saved configuration. You do not need to uninstall it. The version code increases with each release; Android does not normally allow downgrading in place.
 
-Official APKs and SHA-256 checksums are available on GitHub Releases. The app is currently distributed through GitHub, not Google Play or F-Droid.
+Official APKs and SHA-256 checksums are available on GitHub Releases. The app is currently distributed through GitHub. F-Droid inclusion is being prepared; the app is not yet listed on F-Droid or Google Play.
 
 ## Features
 
@@ -47,6 +47,7 @@ Compatibility is based on the capabilities reported by Home Assistant, not the m
 ### Status and interface
 
 - A clean access overview with neutral action buttons and status information.
+- Compact grouped settings cards with subtle dividers, independent row actions and light/dark appearance.
 - Refresh when opening the app, by pulling down, via the status line or from Settings. A fresh status is also requested after a completed command.
 - An optional foreground-only, read-only WebSocket subscription for live status changes. No recurring status polling.
 - Optional battery percentage with foreground live updates and a warning color for values of 20% or less.
@@ -98,12 +99,12 @@ Read the [privacy policy](docs/PRIVACY.md) and [security policy](SECURITY.md) fo
 The app is written in Java using the Android SDK, with no external runtime dependencies.
 
 - JDK 17 and a compatible Gradle installation (Gradle 8.13 for the configured Android Gradle Plugin).
-- Install Android SDK Platform 36 and Build Tools 36.0.0 for version 2.1.0.
+- Install Android SDK Platform 36 and Build Tools 36.0.0 for version 2.2.0.
 - Open the project in Android Studio or build it using `gradle :app:assembleRelease`.
 - Run the model and security regression suite with `bash scripts/test-model.sh`.
 - Run the independent Android SDK build with `bash scripts/verify-android-source.sh` (requires the configured SDK and build-tools).
 
-GitHub Actions runs automated tests and independently compiles the source. Published APKs are non-debuggable and signed separately using the project's dedicated signing key. Release workflows verify their certificate, version and SHA-256 checksum before publication. Signing keys and passwords are never committed. Reproducible-build support for possible future F-Droid distribution is being evaluated.
+GitHub Actions runs automated tests and independently compiles the source. Published APKs are non-debuggable and signed separately using the project's dedicated signing key. Release workflows verify their certificate, version and SHA-256 checksum before publication. Signing keys and passwords are never committed. A proposed F-Droid build recipe and store metadata are available; see the [F-Droid preparation guide](docs/FDROID.md). Independent reproduction by F-Droid is still pending.
 
 Read the [contribution guide](CONTRIBUTING.md) and [release quality checklist](docs/QUALITY.md) before proposing changes.
 

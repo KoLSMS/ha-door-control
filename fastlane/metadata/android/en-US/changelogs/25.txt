@@ -1,0 +1,1 @@
+Stable release with compact grouped settings, subtle dividers and more screen space. Includes battery status, related entity suggestions, read-only widgets and encrypted backups. Existing configurations and signing identity are preserved.

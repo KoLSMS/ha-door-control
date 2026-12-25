@@ -2,6 +2,14 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top, written in English only.
 
+## 2.2.0
+
+- Stable release of the maintainer-tested compact settings layout from 2.1.1-rc.1.
+- Group settings by category with shared rounded cards, subtle dividers and reduced spacing; retain accessible individual actions.
+- Add English and German store metadata and a proposed reproducible F-Droid build recipe.
+- Preserve the existing package ID, signing certificate, connections, access profiles and safety behavior. No functional changes from the tested release candidate.
+- Increase the version code for in-place updates.
+
 ## 2.1.1-rc.1
 
 - Group settings rows in shared rounded cards by category, with subtle inset dividers and reduced spacing.

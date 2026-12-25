@@ -14,17 +14,17 @@ This checklist is a release gate, not a claim that all checks have passed. The s
 
 Current regression coverage includes command allowlists, cancellation before body transmission, no retry after a failed write, state interpretation, live update coalescing/reconnect, profile separation, portable backup encryption and widget targeting.
 
-## Version 2.1.0 validation
+## Stable release validation
 
-The stable release follows maintainer acceptance of the 2.1.0 release candidate. Automated model and security regression checks and an independent official Android SDK 36 build were completed. The signed release was checked against the independently compiled payload, its signing certificate, version and checksum. This does not establish full device coverage or an independent security audit. The checklist above remains applicable to future releases.
+Version 2.2.0 follows maintainer acceptance of the 2.1.1-rc.1 compact settings layout. Automated model and security regression checks and an independent official Android SDK 36 build were completed. The signed release was checked against the independently compiled payload, its signing certificate, version and checksum. This does not establish full device coverage or an independent security audit. The checklist above remains applicable to future releases.
 
 ## F-Droid feasibility
 
-The project uses the Apache-2.0 license, Java and Android SDK APIs, with no external runtime dependencies, advertising or tracking. A source build and reviewed metadata are required for an F-Droid submission. The 2.1.0 release uses the official Android SDK 36 and JDK 17 build from CI, with signing performed separately. The alternative local ECJ build is not the canonical stable build path. Reproducibility in independent F-Droid build environments has not yet been established. A reproducible unsigned build verified against the existing signed APK would allow F-Droid to distribute the existing developer signature without disclosure of the private key. A separately signed F-Droid build would not be an in-place update for current GitHub users.
+The project uses the Apache-2.0 license, Java and Android SDK APIs, with no external runtime dependencies, advertising or tracking. A source build and reviewed metadata are required for an F-Droid submission. Stable releases use the official Android SDK 36 and JDK 17 build from CI, with signing performed separately. The alternative local ECJ build is not the canonical stable build path. Reproducibility in independent F-Droid build environments has not yet been established. A reproducible unsigned build verified against the existing signed APK would allow F-Droid to distribute the existing developer signature without disclosure of the private key. A separately signed F-Droid build would not be an in-place update for current GitHub users.
 
 Official references: [inclusion policy](https://f-droid.org/docs/Inclusion_Policy/), [reproducible builds](https://f-droid.org/docs/Reproducible_Builds/), [Android 16 migration](https://developer.android.com/about/versions/16/behavior-changes-16).
 
-No F-Droid or Google Play submission is authorized by this checklist.
+F-Droid inclusion is being prepared; see the [F-Droid preparation guide](FDROID.md). No Google Play submission is planned.
 
 ## Screenshots
 

@@ -1,0 +1,1 @@
+Stabile Version mit kompakten, gruppierten Einstellungen, dezenten Trennlinien und mehr Platz. Akkuanzeige, Entitätsvorschläge, Status-Widgets und verschlüsselte Sicherungen bleiben erhalten. Bestehende Konfigurationen werden übernommen.

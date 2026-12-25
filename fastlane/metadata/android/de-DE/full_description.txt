@@ -1,0 +1,16 @@
+HA Door Control ist eine unabhängige, kostenlose Open-Source-App für Android. Steuere Türen, Tore, Garagentore und Smart Locks über deine eigene Home-Assistant-Instanz.
+
+• Zugänge hinzufügen, bearbeiten, sortieren und individuell benennen.
+• Kompatible Entitäten direkt aus Home Assistant auswählen, darunter ESPHome-Taster, Taster-Helfer, Schlösser, Tore, Schalter und Skripte.
+• Optional Türstellung, Schlosszustand, Verfügbarkeit und Akkustand anzeigen.
+• Bestätigung oder Android-Geräteauthentifizierung pro Zugang aktivieren.
+• Status beim Start oder manuell aktualisieren; optional Live-Status im Vordergrund ohne regelmäßiges Polling.
+• Kompakte Status-Widgets, Schnellzugriffe und mehrere Home-Assistant-Instanzen nutzen.
+• Zugangsdaten lokal geschützt speichern und passwortverschlüsselte Konfigurationssicherungen erstellen oder wiederherstellen.
+• Helles oder dunkles Design, kompakte Einstellungen und deutsche oder englische Oberfläche.
+
+Home Assistant wird vorausgesetzt: Verbinde dich über HTTPS und einen langlebigen Zugriffstoken. Keine Werbung, kein Tracking, kein Entwicklerkonto und keine zusätzliche Entwickler-Cloud. Die optionale manuelle Updateprüfung kontaktiert GitHub; sie installiert keine Updates.
+
+Die Kompatibilität hängt von den in Home Assistant verfügbaren Gerätefunktionen ab. Teste jeden konfigurierten Zugang mit geeigneten Sicherheitseinstellungen. Eine Befehlsbestätigung ist kein Beweis für eine tatsächliche Bewegung.
+
+HA Door Control ist inoffiziell und steht in keiner Verbindung zu Home Assistant.

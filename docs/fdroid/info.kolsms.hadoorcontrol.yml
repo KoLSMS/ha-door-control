@@ -1,0 +1,27 @@
+Categories:
+  - Connectivity
+License: Apache-2.0
+AuthorName: KoLSMS
+SourceCode: https://github.com/KoLSMS/ha-door-control
+IssueTracker: https://github.com/KoLSMS/ha-door-control/issues
+Changelog: https://github.com/KoLSMS/ha-door-control/blob/main/CHANGELOG.md
+RepoType: git
+Repo: https://github.com/KoLSMS/ha-door-control.git
+Binaries: https://github.com/KoLSMS/ha-door-control/releases/download/v%v/HA-Door-Control-%v.apk
+
+Builds:
+  - versionName: 2.2.0
+    versionCode: 25
+    commit: v2.2.0
+    build:
+      - export ANDROID_HOME=$$SDK$$
+      - export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+      - export PATH="$JAVA_HOME/bin:$PATH"
+      - bash scripts/verify-android-source.sh
+    output: build/ci-unsigned/aligned.apk
+
+AllowedAPKSigningKeys: 9bde948d33d0bffd70218555bd65fde414c47718346bedbf0a0682a972d25706
+AutoUpdateMode: None
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+CurrentVersion: 2.2.0
+CurrentVersionCode: 25

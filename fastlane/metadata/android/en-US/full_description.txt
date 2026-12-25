@@ -1,0 +1,16 @@
+HA Door Control is an independent, free and open-source Android client for controlling doors, gates, garage doors and smart locks with your own Home Assistant instance.
+
+• Add, edit and reorder access points and choose names and icons.
+• Select compatible entities directly from Home Assistant, including ESPHome buttons, dedicated input buttons, locks, covers, switches and scripts.
+• View optional door position, lock state, availability and battery level.
+• Require confirmation or Android device authentication for individual access points.
+• Refresh on launch or manually, with optional foreground live status and no recurring polling.
+• Use compact read-only home-screen widgets, shortcuts and multiple Home Assistant instances.
+• Protect connection credentials on the device and export or restore password-encrypted configuration backups.
+• Enjoy light and dark themes, compact settings and English or German localization.
+
+Home Assistant is required: connect using HTTPS and a long-lived access token. No advertising, tracking, developer account or developer-operated cloud is required. There is an optional manual GitHub release check that contacts GitHub; it does not install updates.
+
+Compatibility depends on the capabilities exposed by Home Assistant. Test each configured device with appropriate safety settings. A command acknowledgement is not proof of physical movement.
+
+HA Door Control is unofficial and is not affiliated with or endorsed by Home Assistant.
