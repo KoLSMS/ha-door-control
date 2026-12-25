@@ -2,6 +2,12 @@
 
 All published versions are documented here, newest first. Historical entries describe the version at the time of its release. Future releases should add one new section at the top, written in English only.
 
+## 2.1.1-rc.1
+
+- Group settings rows in shared rounded cards by category, with subtle inset dividers and reduced spacing.
+- Preserve individual row actions, accessibility labels, minimum touch targets, and light/dark appearance.
+- No changes to device commands, authorization, connections, stored configuration or widgets.
+
 ## 2.1.0
 
 - Stable release of the successfully tested 2.1.0 release candidate.

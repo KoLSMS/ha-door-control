@@ -240,11 +240,12 @@ public final class MainActivity extends Activity {
             if(p.id.equals(focusedDoor)&&!busy&&!entities.isEmpty()){focusedDoor="";card.post(()->scroll.smoothScrollTo(0,card.getTop()));}
         }
     }
-    private void settingsRow(int title,String subtitle,boolean enabled,Runnable action){
-        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(16),dp(15),dp(16),dp(15));row.setBackground(shape(CARD,16));
+    private void settingsRow(LinearLayout group,int title,String subtitle,boolean enabled,Runnable action){
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(16),dp(10),dp(16),dp(10));
+        row.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(light?0x19152d31:0x26eff8f5),null,new android.graphics.drawable.ColorDrawable(0xffffffff)));
         LinearLayout labels=column();labels.addView(text(getString(title),17,FG,true));
-        if(!subtitle.isEmpty()){gap(labels,4);labels.addView(text(subtitle,13,MUTED,false));}
-        row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));TextView arrow=text("›",26,MUTED,false);arrow.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);row.addView(arrow);
+        if(!subtitle.isEmpty()){gap(labels,2);labels.addView(text(subtitle,13,MUTED,false));}
+        row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));TextView arrow=text("›",26,MUTED,false);arrow.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);LinearLayout.LayoutParams arrowSize=new LinearLayout.LayoutParams(-2,-2);arrowSize.setMarginStart(dp(12));row.addView(arrow,arrowSize);
         row.setContentDescription(getString(title)+(subtitle.isEmpty()?"":". "+subtitle));
         labels.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         row.setAccessibilityDelegate(new android.view.View.AccessibilityDelegate(){
@@ -253,34 +254,48 @@ public final class MainActivity extends Activity {
             }
         });
         row.setFocusable(true);row.setMinimumHeight(dp(48));row.setEnabled(enabled);row.setAlpha(enabled?1f:0.55f);row.setOnClickListener(v->{if(enabled)action.run();});row.setEnabled(enabled);
-        content.addView(row);gap(content,12);
+        if(group.getChildCount()>0){
+            android.view.View divider=new android.view.View(this);
+            divider.setBackgroundColor(light?0xffdce6e6:0xff30464c);
+            divider.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            LinearLayout.LayoutParams line=new LinearLayout.LayoutParams(-1,dp(1));
+            line.setMarginStart(dp(16));line.setMarginEnd(dp(16));group.addView(divider,line);
+        }
+        group.addView(row,new LinearLayout.LayoutParams(-1,-2));
     }
     private AlertDialog.Builder dialogBuilder(){return new AlertDialog.Builder(this,light?R.style.DoorDialogLight:R.style.DoorDialogDark);}
-    private void section(int title){gap(content,4);TextView heading=text(getString(title),14,MUTED,true);heading.setAccessibilityHeading(true);content.addView(heading);gap(content,8);}
+    private LinearLayout settingsGroup(){
+        LinearLayout group=column();group.setBackground(shape(CARD,16));group.setClipToOutline(true);
+        content.addView(group,new LinearLayout.LayoutParams(-1,-2));gap(content,12);return group;
+    }
+    private LinearLayout section(int title){
+        TextView heading=text(getString(title),14,MUTED,true);heading.setAccessibilityHeading(true);
+        content.addView(heading);gap(content,6);return settingsGroup();
+    }
     private void renderSettings(){
         header(R.string.settings,false);
-        section(R.string.section_connection);
-        settingsRow(R.string.connection,session==null?getString(R.string.not_configured):connectionStatus.isEmpty()?getString(R.string.not_connected):connectionStatus,!busy,()->connectionDialog());
-        if(session!=null)settingsRow(R.string.servers,session.displayName()+" · "+getString(R.string.server_count,session.all().size()),!busy,this::serverPicker);
-        if(session!=null)settingsRow(R.string.refresh,"",!busy,()->refresh());
-        if(session!=null)settingsRow(R.string.live_status,getString(liveEnabled()?R.string.enabled:R.string.disabled),!busy,()->{
+        LinearLayout group=section(R.string.section_connection);
+        settingsRow(group,R.string.connection,session==null?getString(R.string.not_configured):connectionStatus.isEmpty()?getString(R.string.not_connected):connectionStatus,!busy,()->connectionDialog());
+        if(session!=null)settingsRow(group,R.string.servers,session.displayName()+" · "+getString(R.string.server_count,session.all().size()),!busy,this::serverPicker);
+        if(session!=null)settingsRow(group,R.string.refresh,"",!busy,()->refresh());
+        if(session!=null)settingsRow(group,R.string.live_status,getString(liveEnabled()?R.string.enabled:R.string.disabled),!busy,()->{
             getPreferences(MODE_PRIVATE).edit().putBoolean("live_status",!liveEnabled()).apply();stopLive();liveNeedsRefresh=false;refresh();
         });
-        section(R.string.section_accesses);
-        settingsRow(R.string.manage_accesses,session==null?getString(R.string.connect):getString(R.string.access_count,current().all().size()),session!=null&&!busy,()->showPage(Page.MANAGE));
-        section(R.string.section_appearance);
-        settingsRow(R.string.appearance,"",!busy,this::appearance);
-        settingsRow(R.string.haptic,getString(hapticEnabled()?R.string.enabled:R.string.disabled),!busy,()->{
+        group=section(R.string.section_accesses);
+        settingsRow(group,R.string.manage_accesses,session==null?getString(R.string.connect):getString(R.string.access_count,current().all().size()),session!=null&&!busy,()->showPage(Page.MANAGE));
+        group=section(R.string.section_appearance);
+        settingsRow(group,R.string.appearance,"",!busy,this::appearance);
+        settingsRow(group,R.string.haptic,getString(hapticEnabled()?R.string.enabled:R.string.disabled),!busy,()->{
             getPreferences(MODE_PRIVATE).edit().putBoolean("haptic",!hapticEnabled()).apply();render();
         });
-        settingsRow(R.string.backup,"",!busy,this::backupMenu);
-        section(R.string.section_launcher);
-        settingsRow(R.string.widget_label,"",true,this::widgetInfo);
-        settingsRow(R.string.quick_shortcuts,getString(quickShortcutsEnabled()?R.string.enabled:R.string.disabled),!busy,this::quickShortcutSettings);
-        section(R.string.section_support);
-        settingsRow(R.string.diagnostics,"",!busy,this::diagnostics);
-        settingsRow(R.string.updates,"GitHub",!busy,this::checkUpdate);
-        settingsRow(R.string.about,versionLabel(),true,()->showPage(Page.ABOUT));
+        settingsRow(group,R.string.backup,"",!busy,this::backupMenu);
+        group=section(R.string.section_launcher);
+        settingsRow(group,R.string.widget_label,"",true,this::widgetInfo);
+        settingsRow(group,R.string.quick_shortcuts,getString(quickShortcutsEnabled()?R.string.enabled:R.string.disabled),!busy,this::quickShortcutSettings);
+        group=section(R.string.section_support);
+        settingsRow(group,R.string.diagnostics,"",!busy,this::diagnostics);
+        settingsRow(group,R.string.updates,"GitHub",!busy,this::checkUpdate);
+        settingsRow(group,R.string.about,versionLabel(),true,()->showPage(Page.ABOUT));
     }
     private void widgetInfo(){
         dialogBuilder().setTitle(R.string.widget_label).setMessage(R.string.widget_instructions).setPositiveButton(android.R.string.ok,null).show();
@@ -295,7 +310,7 @@ public final class MainActivity extends Activity {
     }
     private void renderManage(){
         header(R.string.manage_accesses,false);
-        if(session==null){settingsRow(R.string.connect,"",!busy,()->connectionDialog());return;}
+        if(session==null){settingsRow(settingsGroup(),R.string.connect,"",!busy,()->connectionDialog());return;}
         List<DoorProfile> list=current().all();
         if(list.isEmpty()){content.addView(emptyCard(R.string.empty_live));gap(content,12);}
         else if(list.size()>1){content.addView(text(getString(R.string.reorder_hint),13,MUTED,false));gap(content,12);}
