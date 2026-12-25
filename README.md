@@ -12,7 +12,8 @@ A free, unofficial, open-source Android app for controlling doors, gates, garage
 
 **Current release: [Version 2.1.0](https://github.com/KoLSMS/ha-door-control/releases/latest)**
 
-- **Android:** Android 11 (API 30) or newer. Version 2.1.0 targets Android 16 (API 36).
+- **Minimum Android version:** Android 11 (API 30).
+- **Target SDK:** Android 16 (API 36).
 - **Languages:** English and German. The app automatically follows Android's preferred supported language and uses English as its default fallback. Names supplied by the user or Home Assistant are not translated.
 - **Home Assistant:** A reachable HTTPS server and a long-lived access token are required.
 - **Updates:** Install the new project-signed APK over the previous version to keep your saved configuration. You do not need to uninstall it. The version code increases with each release; Android does not normally allow downgrading in place.
