@@ -1,12 +1,30 @@
-# HA Door Control
+<p align="center">
+  <img src="docs/logo.png" alt="HA Door Control" width="128" />
+</p>
 
-![HA Door Control logo](docs/logo.png)
+<h1 align="center">HA Door Control</h1>
 
-A free, unofficial, open-source Android app for controlling doors, gates, garage doors and smart locks through Home Assistant.
+<p align="center">
+  <a href="https://www.android.com/"><img src="https://img.shields.io/badge/Android-11%2B-3DDC84.svg" alt="Android 11+" /></a>
+  <a href="https://github.com/KoLSMS/ha-door-control/actions/workflows/quality.yml"><img src="https://github.com/KoLSMS/ha-door-control/actions/workflows/quality.yml/badge.svg?branch=develop" alt="Android quality checks" /></a>
+  <a href="https://github.com/KoLSMS/ha-door-control/releases"><img src="https://img.shields.io/github/downloads/KoLSMS/ha-door-control/total.svg" alt="Release asset downloads" /></a>
+  <a href="https://ko-fi.com/kolsms"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-FF5E5B.svg?logo=ko-fi&logoColor=white" alt="Buy me a coffee" /></a>
+</p>
 
-**No ads. No tracking. No developer-operated cloud services.**
+<p align="center">
+  A free, unofficial, open-source Android app for controlling <strong>doors, gates, garage doors and smart locks</strong> through Home Assistant.
+</p>
 
-[Download the latest stable APK](https://github.com/KoLSMS/ha-door-control/releases/latest) · [All releases](https://github.com/KoLSMS/ha-door-control/releases) · [Setup guide](docs/SETUP.md) · [Privacy policy](docs/PRIVACY.md)
+<p align="center">
+  <strong>No ads. No tracking. No developer-operated cloud services.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/KoLSMS/ha-door-control/releases/latest">Download the latest stable APK</a> ·
+  <a href="https://github.com/KoLSMS/ha-door-control/releases">All releases</a> ·
+  <a href="docs/SETUP.md">Setup guide</a> ·
+  <a href="docs/PRIVACY.md">Privacy policy</a>
+</p>
 
 ## Download and compatibility
 
@@ -115,6 +133,14 @@ Feedback, feature requests and bug reports are welcome through [GitHub Issues](h
 See [CHANGELOG.md](CHANGELOG.md) for the consolidated version history and [GitHub Releases](https://github.com/KoLSMS/ha-door-control/releases) for downloads.
 
 Release notes are maintained in one changelog; signed APKs and checksums are archived through immutable commits on the existing `signed-assets` branch. Release workflows reference the exact signed asset commit instead of creating per-version asset branches.
+
+## Support
+
+If HA Door Control helps you manage access to your smart home and you'd like to buy me a coffee:
+
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/kolsms)
+
+The app is completely free and donations are entirely optional.
 
 ## License
 
