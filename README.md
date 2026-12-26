@@ -23,7 +23,8 @@
   <a href="https://github.com/KoLSMS/ha-door-control/releases/latest">Download the latest stable APK</a> ·
   <a href="https://github.com/KoLSMS/ha-door-control/releases">All releases</a> ·
   <a href="docs/SETUP.md">Setup guide</a> ·
-  <a href="docs/PRIVACY.md">Privacy policy</a>
+  <a href="docs/PRIVACY.md">Privacy policy</a> ·
+  <a href="https://kolsms.info/projekte/ha-door-control.html">Project website</a>
 </p>
 
 ## Download and compatibility
